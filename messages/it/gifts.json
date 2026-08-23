@@ -33,6 +33,11 @@
       "messageFor": "Messaggio per {name}",
       "anonymous": "Mantieni privato il mio nome — mostra questo Tee come inviato da “Anonimo”."
     },
+    "coverCosts": {
+      "label": "Copri i costi di gestione",
+      "covered": "{name} riceve l'intero importo di {amount}.",
+      "declined": "Paghi meno, ma i costi vengono detratti dal versamento a {name}: riceve {amount}."
+    },
     "breakdown": {
       "label": "Dettaglio del pagamento",
       "yourTee": "Il tuo Tee",

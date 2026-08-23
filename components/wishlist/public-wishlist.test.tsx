@@ -51,7 +51,7 @@ describe("PublicWishlist", () => {
     );
     expect(
       screen.getByRole("link", { name: /add your first item/i }),
-    ).toHaveAttribute("href", "/en/dashboard/wishlist");
+    ).toHaveAttribute("href", "/en-gb/dashboard/wishlist");
   });
 
   it("shows an item's price and a Fund button when ready", () => {

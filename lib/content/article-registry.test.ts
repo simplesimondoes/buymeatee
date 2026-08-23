@@ -14,9 +14,9 @@ describe("article registry", () => {
   });
 
   it("returns the English source for the default locale", () => {
-    expect(getArticles("en")).toEqual(articles);
+    expect(getArticles("en-gb")).toEqual(articles);
     for (const article of articles) {
-      expect(getArticle(article.slug, "en")).toBe(article);
+      expect(getArticle(article.slug, "en-gb")).toBe(article);
     }
   });
 
@@ -43,7 +43,7 @@ describe("article registry", () => {
   });
 
   it("returns undefined for unknown slugs", () => {
-    expect(getArticle("missing-article", "en")).toBeUndefined();
+    expect(getArticle("missing-article", "en-gb")).toBeUndefined();
     expect(getArticle("missing-article", "de")).toBeUndefined();
   });
 });

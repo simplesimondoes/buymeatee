@@ -25,14 +25,14 @@ describe("AccountMenu", () => {
 
     expect(screen.getByRole("menuitem", { name: "My page" })).toHaveAttribute(
       "href",
-      "/en/t/caddielive",
+      "/en-gb/t/caddielive",
     );
     expect(
       screen.getByRole("menuitem", { name: "Dashboard" }),
-    ).toHaveAttribute("href", "/en/dashboard");
+    ).toHaveAttribute("href", "/en-gb/dashboard");
     expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute(
       "href",
-      "/en/settings/profile",
+      "/en-gb/settings/profile",
     );
     expect(
       screen.getByRole("menuitem", { name: "Log out" }),
@@ -92,7 +92,7 @@ describe("AccountMenu", () => {
     await user.click(screen.getByRole("button", { name: /Caddie Live/ }));
     expect(screen.getByRole("menuitem", { name: "Admin" })).toHaveAttribute(
       "href",
-      "/en/admin/payments",
+      "/en-gb/admin/payments",
     );
   });
 });

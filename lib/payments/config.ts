@@ -21,7 +21,7 @@ export { defaultCurrencyForCountry };
  */
 
 /** Bump whenever the pricing assumptions change; stored on every gift. */
-const FEE_MODEL_VERSION = "2026-07-v1";
+const FEE_MODEL_VERSION = "2026-08-v3";
 
 function readIntegerEnv(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -63,6 +63,33 @@ function readPercentEnvAsBps(name: string, fallbackBps: number): number {
  * GBP/EUR, so their fixed fee, minimum and maximum are scaled accordingly.
  * Each is overridable with STRIPE_<NAME>_<CUR> (e.g. STRIPE_MINIMUM_GIFT_SEK).
  */
+/**
+ * Blended processing percentage per currency, in basis points.
+ *
+ * Domestic card rates differ by market, so one global figure cannot serve them
+ * all: a 2.5% blend that is correct for UK traffic under-collects on every US
+ * transaction, where the domestic rate alone is higher. Each figure is a
+ * BLENDED assumption across card types (domestic, commercial, cross-border,
+ * converted) and a starting point to be tuned from measured data in
+ * `gift_settlements` — not a quotation of any Stripe rate card.
+ *
+ * gbp is the only one measured so far: two UK consumer cards in August 2026
+ * both ran at 2.50% + 20p. Verify the rest against your own settlements before
+ * trusting them, and bump FEE_MODEL_VERSION whenever one changes.
+ */
+const PAYMENT_FEE_PERCENT_DEFAULTS: Record<SupportedCurrency, number> = {
+  gbp: 250,
+  eur: 250,
+  usd: 320,
+  cad: 320,
+  aud: 220,
+  nzd: 300,
+  chf: 320,
+  sek: 250,
+  nok: 250,
+  dkk: 250,
+};
+
 const PAYMENT_FEE_FIXED_DEFAULTS: Record<SupportedCurrency, number> = {
   gbp: 20,
   eur: 25,
@@ -76,17 +103,24 @@ const PAYMENT_FEE_FIXED_DEFAULTS: Record<SupportedCurrency, number> = {
   dkk: 180,
 };
 
+/**
+ * Minimum gift (minor units). Held at 5 major units because the fixed part of
+ * card processing dominates small payments: below this the handling charge is a
+ * double-digit percentage of the gift, which both looks predatory to the
+ * supporter and leaves the platform fee too small to cover a later refund or
+ * dispute. Krona currencies scale x10 (see the note above).
+ */
 const MINIMUM_GIFT_DEFAULTS: Record<SupportedCurrency, number> = {
-  gbp: 100,
-  eur: 100,
-  usd: 100,
-  cad: 100,
-  aud: 100,
-  nzd: 100,
-  chf: 100,
-  sek: 1000,
-  nok: 1000,
-  dkk: 1000,
+  gbp: 500,
+  eur: 500,
+  usd: 500,
+  cad: 500,
+  aud: 500,
+  nzd: 500,
+  chf: 500,
+  sek: 5000,
+  nok: 5000,
+  dkk: 5000,
 };
 
 const MAXIMUM_GIFT_DEFAULTS: Record<SupportedCurrency, number> = {
@@ -121,11 +155,26 @@ function readCurrencyAmounts(
   ) as Record<SupportedCurrency, number>;
 }
 
+/**
+ * The payment-handling percentage is a BLENDED assumption across card types,
+ * not any single Stripe rate: domestic consumer cards sit below it, while
+ * commercial, EEA and international cards (plus currency conversion) sit above
+ * it. Domestic payments therefore over-collect slightly and cross-border ones
+ * under-collect; the surplus is what absorbs refund and dispute costs, which
+ * are never charged to the supporter or the creator. Actual per-charge fees are
+ * recorded in `gift_settlements`, so this number is tuned from measured data
+ * (see /admin/analytics) rather than guessed.
+ */
 export function getFeeConfig(): FeeConfig {
   const platformFeeBps = readIntegerEnv("STRIPE_PLATFORM_FEE_BPS", 500);
-  const paymentFeeBps = readPercentEnvAsBps("STRIPE_PAYMENT_FEE_PERCENT", 150);
-  if (platformFeeBps >= 10_000 || paymentFeeBps >= 10_000) {
+  const paymentFeeBps = readPaymentFeePercents();
+  if (platformFeeBps >= 10_000) {
     throw new Error("Fee rates must be below 100%.");
+  }
+  for (const currency of SUPPORTED_CURRENCIES) {
+    if (paymentFeeBps[currency] >= 10_000) {
+      throw new Error("Fee rates must be below 100%.");
+    }
   }
   return {
     feeModelVersion: FEE_MODEL_VERSION,
@@ -140,8 +189,21 @@ export function getFeeConfig(): FeeConfig {
   };
 }
 
-const STANDARD_PRESETS = [300, 500, 1000, 2500];
-const KRONA_PRESETS = [3000, 5000, 10000, 25000];
+/**
+ * Whether the "cover the processing costs" box starts ticked (ADR-027).
+ *
+ * Configurable rather than hard-coded because a pre-selected option that
+ * increases the amount charged is legally sensitive in the EU, and this site
+ * serves four EU languages — see docs/payments-legal-review.md. Ticked by
+ * default elsewhere: it keeps the recipient whole, which is the promise the
+ * product is built on.
+ */
+export function coverCostsDefault(): boolean {
+  return process.env.GIFT_COVER_COSTS_DEFAULT?.trim() !== "false";
+}
+
+const STANDARD_PRESETS = [500, 1000, 2500, 5000];
+const KRONA_PRESETS = [5000, 10000, 25000, 50000];
 
 /** Suggested gift amounts shown in the composer, minor units per currency. */
 export const PRESET_GIFT_AMOUNTS: Record<SupportedCurrency, number[]> = {
@@ -163,6 +225,27 @@ export const PRESET_GIFT_AMOUNTS: Record<SupportedCurrency, number[]> = {
  * STRIPE_CONNECT_ALLOWED_COUNTRIES to gate onboarding to the subset the
  * platform's Stripe account actually supports cross-border Connect for.
  */
+/**
+ * Per-currency processing percentages. Precedence per currency:
+ * STRIPE_PAYMENT_FEE_PERCENT_<CUR>, then the global STRIPE_PAYMENT_FEE_PERCENT
+ * (kept so an operator can still move every market at once), then the
+ * documented default.
+ */
+function readPaymentFeePercents(): Record<SupportedCurrency, number> {
+  const globalOverride = process.env.STRIPE_PAYMENT_FEE_PERCENT?.trim()
+    ? readPercentEnvAsBps("STRIPE_PAYMENT_FEE_PERCENT", 0)
+    : null;
+  return Object.fromEntries(
+    SUPPORTED_CURRENCIES.map((currency) => [
+      currency,
+      readPercentEnvAsBps(
+        `STRIPE_PAYMENT_FEE_PERCENT_${currency.toUpperCase()}`,
+        globalOverride ?? PAYMENT_FEE_PERCENT_DEFAULTS[currency],
+      ),
+    ]),
+  ) as Record<SupportedCurrency, number>;
+}
+
 export function getAllowedConnectCountries(): string[] {
   const raw = process.env.STRIPE_CONNECT_ALLOWED_COUNTRIES;
   const list = (raw?.trim() ? raw.split(",") : [...CONNECT_COUNTRY_CODES])

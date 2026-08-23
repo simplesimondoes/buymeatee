@@ -36,9 +36,13 @@ import type { JourneyFeedPost } from "@/lib/journey/types";
 import { goalProgressPercent } from "@/lib/goals/types";
 import { getCreatorSupport, type CreatorSupport } from "@/lib/support/public";
 import { formatDate } from "@/lib/i18n/format";
-import { canonicalUrl } from "@/lib/seo/metadata";
+import { canonicalUrl, hreflangAlternates } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/site";
-import { getFeeConfig, PRESET_GIFT_AMOUNTS } from "@/lib/payments/config";
+import {
+  coverCostsDefault,
+  getFeeConfig,
+  PRESET_GIFT_AMOUNTS,
+} from "@/lib/payments/config";
 import type { SupportedCurrency } from "@/lib/payments/currency";
 import { getConnectedAccountForUser } from "@/lib/payments/connect";
 import { canReceiveGifts } from "@/lib/payments/types";
@@ -329,12 +333,28 @@ export async function generateMetadata({
     height: 630,
     alt: t("metadata.imageAlt", { name }),
   };
+  // Creator pages are indexable (ADR-026, reversing the ADR-016 default) —
+  // organic search is the only acquisition channel that does not depend on the
+  // creator sharing their own link. A page with neither a goal nor a bio is
+  // still held back: indexing empty stubs is thin content that would drag the
+  // whole domain down, and it earns the creator nothing.
+  const hasSubstance =
+    goals.active.length > 0 ||
+    Boolean(profile?.bio?.trim()) ||
+    Boolean(profile?.about?.trim());
+
   return {
     title,
     description,
-    // Profile pages stay noindex by design (ADR-016): out of search, while
-    // social unfurls (the point of sharing) still work.
-    robots: { index: false, follow: false },
+    robots: hasSubstance
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    // An indexable page needs a self-canonical and the full hreflang set, or
+    // the eight locale variants compete with each other.
+    alternates: {
+      canonical: url,
+      languages: hreflangAlternates(`/t/${username.toLowerCase()}`),
+    },
     openGraph: {
       title,
       description,
@@ -611,6 +631,7 @@ export default async function RecipientProfilePage({
                   recipientName={name}
                   currency={currency}
                   presetAmounts={PRESET_GIFT_AMOUNTS[currency]}
+                  coverCostsDefault={coverCostsDefault()}
                   feeConfig={getFeeConfig()}
                   goals={goals.active
                     .filter((goal) => goal.currency === currency)

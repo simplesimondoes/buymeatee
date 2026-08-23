@@ -214,3 +214,37 @@ describe("wishlistItemId", () => {
     }
   });
 });
+
+describe("coverCosts (ADR-027)", () => {
+  const base = {
+    recipientUsername: "james",
+    giftAmount: 500,
+    currency: "gbp",
+    senderName: "Sam",
+    isAnonymous: false,
+  };
+
+  it("defaults to true when absent", () => {
+    const result = validateGiftInput(base);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.coverCosts).toBe(true);
+  });
+
+  it("treats anything other than an explicit false as covered", () => {
+    // A truncated or malformed payload must never quietly cut someone's payout.
+    for (const value of [undefined, null, "false", 0, "", true]) {
+      const result = validateGiftInput({ ...base, coverCosts: value });
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      expect(result.data.coverCosts).toBe(true);
+    }
+  });
+
+  it("accepts an explicit decline", () => {
+    const result = validateGiftInput({ ...base, coverCosts: false });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.coverCosts).toBe(false);
+  });
+});

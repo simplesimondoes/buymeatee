@@ -11,7 +11,7 @@
  * client+server), routes and tests.
  */
 
-import enErrors from "@/messages/en/errors.json";
+import enErrors from "@/messages/en-gb/errors.json";
 
 export type ErrorDetail = {
   /** Dot path inside the `errors` namespace, e.g. "api.signInRequired". */

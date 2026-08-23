@@ -5,6 +5,8 @@ import type { ComponentType } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { SectionHeading } from "@/components/section-heading";
 import { getFeeConfig } from "@/lib/payments/config";
+import { currencyForLocale } from "@/lib/payments/currency";
+import type { AppLocale } from "@/i18n/locales";
 
 /**
  * Honest homepage pricing (ADR-021): the percentages come from the live fee
@@ -30,9 +32,12 @@ export async function PricingSection() {
   const t = await getTranslations("home");
   const locale = await getLocale();
   const fees = getFeeConfig();
+  // Processing rates are per-currency, so quote the one this reader would
+  // actually pay rather than a single market's figure.
+  const currency = currencyForLocale(locale as AppLocale);
   const feeArgs = {
     platformPercent: formatFeePercent(fees.platformFeeBps, locale),
-    paymentPercent: formatFeePercent(fees.paymentFeeBps, locale),
+    paymentPercent: formatFeePercent(fees.paymentFeeBps[currency], locale),
   };
   return (
     <section className="on-dark bg-forest">

@@ -49,7 +49,7 @@ export type {
  *
  * Convention for adding a translation (e.g. German terms):
  *   1. Create `terms.de.ts` exporting a `LegalDocument` (same shape).
- *   2. Register it here: `terms: { en: termsEn, de: termsDe }`.
+ *   2. Register it here: `terms: { "en-gb": termsEn, de: termsDe }`.
  *   3. The translation MUST keep every clause of the English source —
  *      nothing shortened, reworded in substance, or dropped — and is
  *      provided for convenience only: the English version governs (the
@@ -59,10 +59,10 @@ export type {
  */
 const registry: Record<
   LegalDocumentKind,
-  Partial<Record<AppLocale, LegalDocument>> & { en: LegalDocument }
+  Partial<Record<AppLocale, LegalDocument>> & { "en-gb": LegalDocument }
 > = {
   terms: {
-    en: termsEn,
+    "en-gb": termsEn,
     de: termsDe,
     fr: termsFr,
     es: termsEs,
@@ -72,7 +72,7 @@ const registry: Record<
     pt: termsPt,
   },
   privacy: {
-    en: privacyEn,
+    "en-gb": privacyEn,
     de: privacyDe,
     fr: privacyFr,
     es: privacyEs,
@@ -82,7 +82,7 @@ const registry: Record<
     pt: privacyPt,
   },
   impressum: {
-    en: impressumEn,
+    "en-gb": impressumEn,
     de: impressumDe,
     fr: impressumFr,
     es: impressumEs,
@@ -92,7 +92,7 @@ const registry: Record<
     pt: impressumPt,
   },
   accessibility: {
-    en: accessibilityEn,
+    "en-gb": accessibilityEn,
     de: accessibilityDe,
     fr: accessibilityFr,
     es: accessibilityEs,
@@ -109,5 +109,5 @@ export function getLegalDocument(
   locale: AppLocale,
 ): LegalDocument {
   const documents = registry[kind];
-  return documents[locale] ?? documents[defaultLocale] ?? documents.en;
+  return documents[locale] ?? documents[defaultLocale] ?? documents["en-gb"];
 }

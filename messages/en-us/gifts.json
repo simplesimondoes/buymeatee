@@ -1,0 +1,15 @@
+{
+  "confirmation": {
+    "cancelledMetaTitle": "Checkout canceled",
+    "cancelledHeading": "Checkout canceled"
+  },
+  "share": {
+    "goalStarting": "I'm working toward “{title}” on my BuyMeATee page. Support the journey and help me get there. ⛳️",
+    "pageLive": "My BuyMeATee page is live! 🎉 I'm working toward my golf goals this season and I'd love for you to follow the journey. ⛳️",
+    "moment": {
+      "personalise": "Personalize with AI",
+      "personalising": "Personalizing…",
+      "personaliseFailed": "Couldn't personalize right now — the suggested post still works."
+    }
+  }
+}

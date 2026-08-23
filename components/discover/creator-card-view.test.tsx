@@ -79,7 +79,7 @@ describe("CreatorCardView", () => {
     expect(screen.queryByText("Preview")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute(
       "href",
-      "/en/t/sibe",
+      "/en-gb/t/sibe",
     );
   });
 });

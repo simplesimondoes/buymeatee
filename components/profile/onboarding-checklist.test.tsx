@@ -33,15 +33,15 @@ describe("OnboardingChecklist", () => {
     expect(screen.getByText("0 of 4 done")).toBeVisible();
     expect(screen.getByRole("link", { name: "Choose a link" })).toHaveAttribute(
       "href",
-      "/en/settings/profile",
+      "/en-gb/settings/profile",
     );
     expect(screen.getByRole("link", { name: "Add a goal" })).toHaveAttribute(
       "href",
-      "/en/dashboard/goals",
+      "/en-gb/dashboard/goals",
     );
     expect(
       screen.getByRole("link", { name: "Set up payments" }),
-    ).toHaveAttribute("href", "/en/settings/payments");
+    ).toHaveAttribute("href", "/en-gb/settings/payments");
   });
 
   it("marks completed steps and drops their action links", () => {

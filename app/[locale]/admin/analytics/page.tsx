@@ -8,6 +8,8 @@ import { redirect } from "@/i18n/navigation";
 import { DeltaBadge } from "@/components/admin/analytics/delta-badge";
 import { FunnelBars } from "@/components/admin/analytics/funnel-bars";
 import { LineChart } from "@/components/admin/analytics/line-chart";
+import { MarginPanel } from "@/components/admin/analytics/margin-panel";
+import { PlatformCostsPanel } from "@/components/admin/analytics/platform-costs-panel";
 import { StatTile } from "@/components/admin/analytics/stat-tile";
 import {
   getAnalyticsSnapshot,
@@ -15,6 +17,11 @@ import {
   type GrowthTriple,
 } from "@/lib/admin/analytics";
 import { canViewAnalytics } from "@/lib/admin/analytics-access";
+import type { SupportedCurrency } from "@/lib/payments/currency";
+import {
+  getPlatformCostSummary,
+  type PlatformCostSummary,
+} from "@/lib/payments/platform-costs";
 import {
   formatDate,
   formatDateTime,
@@ -72,6 +79,21 @@ export default async function AdminAnalyticsPage({
     snapshot = await getAnalyticsSnapshot();
   } catch {
     snapshot = null;
+  }
+
+  let platformCosts: PlatformCostSummary = {
+    sinceIso: "",
+    untilIso: "",
+    lines: [],
+    totalsByCurrency: {},
+    truncated: false,
+    available: false,
+  };
+  try {
+    platformCosts = await getPlatformCostSummary(30);
+  } catch {
+    // Leave the unavailable default: Stripe is a separate dependency from
+    // Supabase and must not be able to blank the rest of the dashboard.
   }
 
   if (!snapshot) {
@@ -187,6 +209,13 @@ export default async function AdminAnalyticsPage({
         <StatTile
           label={t("analytics.kpis.supporters")}
           value={count(snapshot.totals.supporters)}
+          locale={appLocale}
+          noPriorLabel={noPrior}
+        />
+        <StatTile
+          label={t("analytics.kpis.dormantAccounts")}
+          value={count(snapshot.totals.dormantAccounts)}
+          hint={t("analytics.kpis.dormantAccountsHint")}
           locale={appLocale}
           noPriorLabel={noPrior}
         />
@@ -599,10 +628,74 @@ export default async function AdminAnalyticsPage({
                     }
                   />
                 </div>
+
+                <MarginPanel
+                  report={currency.settlement}
+                  money={money}
+                  labels={{
+                    heading: t("analytics.margin.heading"),
+                    optIn: t("analytics.margin.optIn"),
+                    optInValue:
+                      currency.costsCoveredPercent === null
+                        ? "—"
+                        : `${currency.costsCoveredPercent}%`,
+                    empty: t("analytics.margin.empty"),
+                    assumed: t("analytics.margin.assumed"),
+                    actual: t("analytics.margin.actual"),
+                    netMargin: t("analytics.margin.netMargin"),
+                    coverage: t("analytics.margin.coverage"),
+                    coverageValue: t("analytics.margin.coverageValue", {
+                      settled: count(currency.settlement.settledGiftCount),
+                      total: count(currency.giftCount),
+                      percent: currency.settlement.coveragePercent ?? 0,
+                    }),
+                    overCollected: t("analytics.margin.overCollected"),
+                    underCollected: t("analytics.margin.underCollected"),
+                    onTarget: t("analytics.margin.onTarget"),
+                    lossMaking: t("analytics.margin.lossMaking", {
+                      count: currency.settlement.lossMakingGiftCount,
+                    }),
+                  }}
+                />
               </div>
             );
           })
         )}
+      </section>
+
+      <section aria-labelledby="analytics-platform-costs" className="mt-10">
+        <h2
+          id="analytics-platform-costs"
+          className="font-serif text-2xl font-semibold text-forest"
+        >
+          {t("analytics.platformCosts.heading")}
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm text-ink/70">
+          {t("analytics.platformCosts.intro")}
+        </p>
+        <PlatformCostsPanel
+          summary={platformCosts}
+          money={(amount, currency) =>
+            formatMinorAmount(amount, currency as SupportedCurrency, appLocale)
+          }
+          labels={{
+            unavailable: t("analytics.platformCosts.unavailable"),
+            empty: t("analytics.platformCosts.empty"),
+            window: t("analytics.platformCosts.window", { days: 30 }),
+            total: t("analytics.platformCosts.total"),
+            truncated: t("analytics.platformCosts.truncated"),
+            lineCount: (n: number) => t("analytics.platformCosts.lineCount", { count: n }),
+            lineLabels: {
+              connectAccountBilling: t("analytics.platformCosts.lines.connectAccountBilling"),
+              connectVolumeBilling: t("analytics.platformCosts.lines.connectVolumeBilling"),
+              payoutFees: t("analytics.platformCosts.lines.payoutFees"),
+              currencyConversion: t("analytics.platformCosts.lines.currencyConversion"),
+              multicurrencySettlement: t("analytics.platformCosts.lines.multicurrencySettlement"),
+              disputes: t("analytics.platformCosts.lines.disputes"),
+              otherStripeFees: t("analytics.platformCosts.lines.otherStripeFees"),
+            },
+          }}
+        />
       </section>
 
       {/* Retention & churn */}

@@ -90,7 +90,7 @@ describe("GoalCardView", () => {
     expect(screen.getByText("Be the first")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute(
       "href",
-      "/en/t/rory",
+      "/en-gb/t/rory",
     );
   });
 

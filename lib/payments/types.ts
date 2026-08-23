@@ -74,6 +74,11 @@ export interface GiftRow {
   status: GiftStatus;
   is_anonymous: boolean;
   fee_model_version: string;
+  /**
+   * True when the supporter paid the fees on top so the recipient receives the
+   * whole gift; false when the recipient absorbed them (ADR-027).
+   */
+  costs_covered: boolean;
   livemode: boolean;
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;

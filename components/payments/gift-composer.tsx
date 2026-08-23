@@ -15,7 +15,11 @@ import {
 } from "@/lib/i18n/errors";
 import { formatMinorAmount, formatPercent } from "@/lib/i18n/format";
 import type { SupportedCurrency } from "@/lib/payments/currency";
-import { calculateFees, type FeeConfig } from "@/lib/payments/fees";
+import {
+  calculateFees,
+  calculateFeesForTotal,
+  type FeeConfig,
+} from "@/lib/payments/fees";
 import {
   GIFT_MESSAGE_MAX_LENGTH,
   parseMajorAmountToMinor,
@@ -61,6 +65,7 @@ export function GiftComposer({
   currency,
   presetAmounts,
   feeConfig,
+  coverCostsDefault,
   goals = [],
 }: {
   recipientUsername: string;
@@ -68,6 +73,8 @@ export function GiftComposer({
   currency: SupportedCurrency;
   presetAmounts: number[];
   feeConfig: FeeConfig;
+  /** Initial state of the cover-the-costs box, server-decided (ADR-027). */
+  coverCostsDefault: boolean;
   /** The recipient's active goals in this currency. Optional by design. */
   goals?: ComposerGoalOption[];
 }) {
@@ -82,6 +89,7 @@ export function GiftComposer({
   const [senderEmail, setSenderEmail] = useState("");
   const [message, setMessage] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [coverCosts, setCoverCosts] = useState(coverCostsDefault);
   const [changingTarget, setChangingTarget] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ErrorDetail | null>(null);
@@ -90,6 +98,11 @@ export function GiftComposer({
   const goalTarget = target?.kind === "goal" ? target : null;
   const wishlistTarget = target?.kind === "wishlist" ? target : null;
 
+  // Wish-list items are funded outright at their exact price (ADR-018), so the
+  // recipient must receive all of it — declining is neither offered nor sent.
+  const canDeclineCosts = !wishlistTarget;
+  const effectiveCoverCosts = coverCosts || !canDeclineCosts;
+
   const customMinor = customRaw.trim() === "" ? null : parseMajorAmountToMinor(customRaw);
   // A wish-list item is funded outright at its exact price; otherwise the
   // supporter picks the amount.
@@ -97,12 +110,16 @@ export function GiftComposer({
     ? wishlistTarget.priceAmount
     : selectedPreset ?? customMinor;
 
+  // The chosen amount is the GIFT when costs are covered, and the whole charge
+  // when they are not. Mirrors lib/payments/gifts.ts, which is authoritative.
   const fees = useMemo(
     () =>
-      giftAmount !== null
-        ? calculateFees(giftAmount, currency, feeConfig)
-        : null,
-    [giftAmount, currency, feeConfig],
+      giftAmount === null
+        ? null
+        : effectiveCoverCosts
+          ? calculateFees(giftAmount, currency, feeConfig)
+          : calculateFeesForTotal(giftAmount, currency, feeConfig),
+    [giftAmount, currency, feeConfig, effectiveCoverCosts],
   );
 
   const amountError =
@@ -152,6 +169,7 @@ export function GiftComposer({
       senderEmail,
       message,
       isAnonymous,
+      coverCosts: effectiveCoverCosts,
       // Exactly one of these is set, decided by the chosen target.
       goalId: goalTarget?.id,
       wishlistItemId: wishlistTarget?.id,
@@ -404,6 +422,41 @@ export function GiftComposer({
         />
         <span>{t("fields.anonymous")}</span>
       </label>
+
+      {canDeclineCosts && fees?.ok ? (
+        <label className="flex items-start gap-3 rounded-2xl border border-stone bg-mist p-4 text-sm text-ink/80">
+          <input
+            type="checkbox"
+            checked={coverCosts}
+            onChange={(event) => setCoverCosts(event.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[--color-forest]"
+          />
+          <span>
+            <span className="font-medium text-ink">
+              {t("coverCosts.label")}
+            </span>
+            <span className="mt-0.5 block text-xs text-ink/65">
+              {coverCosts
+                ? t("coverCosts.covered", {
+                    name: recipientName,
+                    amount: formatMinorAmount(
+                      fees.breakdown.giftAmount,
+                      currency,
+                      locale,
+                    ),
+                  })
+                : t("coverCosts.declined", {
+                    name: recipientName,
+                    amount: formatMinorAmount(
+                      fees.breakdown.recipientTargetAmount,
+                      currency,
+                      locale,
+                    ),
+                  })}
+            </span>
+          </span>
+        </label>
+      ) : null}
 
       {fees?.ok ? (
         <dl

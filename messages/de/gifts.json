@@ -33,6 +33,11 @@
       "messageFor": "Nachricht für {name}",
       "anonymous": "Meinen Namen privat halten — dieses Tee als von „Anonym“ anzeigen."
     },
+    "coverCosts": {
+      "label": "Abwicklungskosten übernehmen",
+      "covered": "{name} erhält die vollen {amount}.",
+      "declined": "Du zahlst weniger, aber die Kosten gehen von der Auszahlung an {name} ab – {name} erhält {amount}."
+    },
     "breakdown": {
       "label": "Zahlungsübersicht",
       "yourTee": "Dein Tee",

@@ -1,5 +1,5 @@
-import type { AppLocale } from "./locales";
-import { enMessages, messageNamespaces, type Messages } from "./en";
+import { sourceLocale, type AppLocale } from "./locales";
+import { enMessages, messageNamespaces, type Messages } from "./en-gb";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -44,7 +44,7 @@ async function importNamespace(
  * scripts and tests.
  */
 export async function loadMessages(locale: AppLocale): Promise<Messages> {
-  if (locale === "en") return enMessages;
+  if (locale === sourceLocale) return enMessages;
 
   const merged: UnknownRecord = {};
   for (const namespace of messageNamespaces) {

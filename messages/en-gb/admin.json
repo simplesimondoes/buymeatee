@@ -196,7 +196,9 @@
       "activeCreators": "Creators supported, last 30 days",
       "repeatRate": "Repeat supporter rate",
       "repeatRateHint": "Share of {total} identified supporters who gave more than once",
-      "deactivated": "Deactivated accounts"
+      "deactivated": "Deactivated accounts",
+      "dormantAccounts": "Dormant payout accounts",
+      "dormantAccountsHint": "Can charge but earned nothing in 90 days — Stripe bills a monthly fee per account regardless."
     },
     "periods": {
       "vsPrev7": "vs previous 7 days"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "Gift volume",
       "commissionGrowthLabel": "Commission"
     },
+    "margin": {
+      "heading": "Verified card costs",
+      "empty": "No verified fee data yet. Actual Stripe costs appear here once a paid Tee settles — reconciliation backfills older ones.",
+      "assumed": "Assumed handling",
+      "actual": "Actual Stripe fees",
+      "netMargin": "Net margin",
+      "coverage": "Measured",
+      "coverageValue": "{settled} of {total} Tees ({percent}%)",
+      "overCollected": "Over-collected against the assumption by",
+      "underCollected": "Under-collected against the assumption by",
+      "onTarget": "Exactly on the assumption.",
+      "lossMaking": "{count, plural, one {# Tee cost more in Stripe fees than it earned.} other {# Tees cost more in Stripe fees than they earned.}}",
+      "optIn": "Supporters covering costs:"
+    },
     "churn": {
       "heading": "Retention & churn",
       "description": "Churn counts account deactivations — the only exit signal the platform records today (there are no subscriptions to cancel). Dormancy-based churn needs more trading history to be meaningful.",
@@ -268,6 +284,25 @@
         "deactivated": "Deactivated",
         "activeAtStart": "Active at month start",
         "rate": "Churn rate"
+      }
+    },
+    "platformCosts": {
+      "heading": "Platform costs",
+      "intro": "Costs that belong to no single Tee, read live from Stripe's ledger: per-account Connect billing, currency conversion, payouts and disputes. These are what a per-gift percentage can never recover, and at low volume they are usually what puts a balance in the red.",
+      "unavailable": "Stripe isn't configured, so platform costs can't be read yet.",
+      "empty": "No non-gift costs in this window.",
+      "window": "Last {days} days, from Stripe's balance-transaction ledger.",
+      "total": "Net non-gift cost",
+      "truncated": "The scan hit its page limit, so these figures are a floor rather than a total. Read the full picture from Stripe's balance-transaction export.",
+      "lineCount": "{count, plural, one {# line} other {# lines}}",
+      "lines": {
+        "connectAccountBilling": "Connect active-account billing",
+        "connectVolumeBilling": "Connect volume billing",
+        "payoutFees": "Payout fees",
+        "currencyConversion": "Currency conversion",
+        "multicurrencySettlement": "Multicurrency settlement",
+        "disputes": "Disputes",
+        "otherStripeFees": "Other Stripe fees"
       }
     }
   },

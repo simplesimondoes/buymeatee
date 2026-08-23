@@ -1,0 +1,9 @@
+{
+  "wizard": {
+    "coloursLabel": "Colors",
+    "needColoursSizes": "Select at least one color and one size."
+  },
+  "product": {
+    "colour": "Color"
+  }
+}

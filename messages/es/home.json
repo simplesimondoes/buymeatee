@@ -81,8 +81,8 @@
         "body": "BuyMeATee aplica una comisión de la plataforma del {platformPercent}, más gastos de procesamiento del {paymentPercent} y una pequeña comisión fija de procesamiento."
       },
       "onTop": {
-        "title": "Los creadores reciben el regalo íntegro",
-        "body": "Las comisiones se añaden encima de cada contribución, no se descuentan de ella — y quienes apoyan ven el total exacto antes de confirmar."
+        "title": "Comisiones añadidas por defecto",
+        "body": "Las comisiones se añaden al importe, así que el golfista recibe la contribución completa. Quien apoya puede decidir no cubrirlas, y siempre mostramos el total exacto y lo que recibe el golfista antes de confirmar."
       }
     },
     "cta": "Más sobre pagos y comisiones"

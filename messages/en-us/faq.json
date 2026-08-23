@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "description": "Straight answers about BuyMeATee: what it is, who can create a page, what supporters contribute toward, and how payments work."
+  },
+  "items": {
+    "whatIsBuyMeATee": {
+      "answer": "BuyMeATee is a golf-focused creator-support platform. Golf creators, aspiring professionals, amateur competitors, coaches and course reviewers share their goals — a trip, a season, a challenge, a content series — and the people who follow them contribute toward making those goals happen, from a single tee upward."
+    },
+    "whatContribute": {
+      "question": "What can supporters contribute toward?"
+    }
+  }
+}

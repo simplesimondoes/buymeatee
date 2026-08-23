@@ -4,7 +4,11 @@ import {
   SUPPORTED_CURRENCIES,
   type SupportedCurrency,
 } from "@/lib/payments/currency";
-import { calculateFees, type FeeConfig } from "@/lib/payments/fees";
+import {
+  calculateFees,
+  calculateFeesForTotal,
+  type FeeConfig,
+} from "@/lib/payments/fees";
 
 /** A per-currency record with per-currency overrides and a shared fallback. */
 function currencyRecord(
@@ -23,7 +27,7 @@ function currencyRecord(
 const config: FeeConfig = {
   feeModelVersion: "2026-07-v1",
   platformFeeBps: 500, // 5%
-  paymentFeeBps: 150, // 1.5%
+  paymentFeeBps: currencyRecord({}, 150), // 1.5%
   paymentFeeFixed: currencyRecord({ gbp: 20, eur: 25 }, 30),
   minimumGift: currencyRecord({}, 100),
   maximumGift: currencyRecord({}, 50_000),
@@ -183,7 +187,7 @@ describe("calculateFees", () => {
     const free: FeeConfig = {
       ...config,
       platformFeeBps: 0,
-      paymentFeeBps: 0,
+      paymentFeeBps: currencyRecord({}, 0),
       paymentFeeFixed: currencyRecord({}, 0),
     };
     const result = calculateFees(500, "gbp", free);
@@ -200,5 +204,98 @@ describe("calculateFees", () => {
     });
     if (!versioned.ok) throw new Error("expected ok");
     expect(versioned.breakdown.feeModelVersion).toBe("2027-01-v2");
+  });
+});
+
+describe("calculateFeesForTotal (supporter declined to cover costs)", () => {
+  // Match the live defaults so these figures are the real ones.
+  const live: FeeConfig = {
+    ...config,
+    paymentFeeBps: currencyRecord({}, 250),
+    minimumGift: currencyRecord({}, 500),
+  };
+
+  it("caps the charge at what the supporter chose", () => {
+    const result = calculateFeesForTotal(500, "gbp", live);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const b = result.breakdown;
+    expect(b.totalChargeAmount).toBeLessThanOrEqual(500);
+    expect(b.giftAmount).toBe(445);
+    expect(b.recipientTargetAmount).toBe(445);
+  });
+
+  it("keeps the table's total and application-fee invariants", () => {
+    for (const chosen of [500, 763, 1000, 2500, 4999, 50_000]) {
+      const result = calculateFeesForTotal(chosen, "gbp", live);
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      const b = result.breakdown;
+      // gifts_total_consistent
+      expect(b.totalChargeAmount).toBe(
+        b.giftAmount + b.platformFeeAmount + b.paymentHandlingAmount,
+      );
+      // gifts_application_fee_consistent
+      expect(b.applicationFeeAmount).toBe(
+        b.platformFeeAmount + b.paymentHandlingAmount,
+      );
+      expect(b.totalChargeAmount).toBeLessThanOrEqual(chosen);
+      expect(b.giftAmount).toBeGreaterThan(0);
+    }
+  });
+
+  it("finds the LARGEST gift the chosen total can carry", () => {
+    const result = calculateFeesForTotal(500, "gbp", live);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    // One minor unit more must overflow the supporter's chosen amount.
+    const oneMore = calculateFees(result.breakdown.giftAmount + 1, "gbp", {
+      ...live,
+      minimumGift: currencyRecord({}, 1),
+    });
+    expect(oneMore.ok).toBe(true);
+    if (!oneMore.ok) return;
+    expect(oneMore.breakdown.totalChargeAmount).toBeGreaterThan(500);
+  });
+
+  it("always leaves the recipient less than they would get if costs were covered", () => {
+    for (const chosen of [500, 1000, 2500]) {
+      const declined = calculateFeesForTotal(chosen, "gbp", live);
+      const covered = calculateFees(chosen, "gbp", live);
+      expect(declined.ok && covered.ok).toBe(true);
+      if (!declined.ok || !covered.ok) continue;
+      expect(declined.breakdown.giftAmount).toBeLessThan(
+        covered.breakdown.giftAmount,
+      );
+      // ...and the supporter pays less, which is the whole point.
+      expect(declined.breakdown.totalChargeAmount).toBeLessThan(
+        covered.breakdown.totalChargeAmount,
+      );
+    }
+  });
+
+  it("validates bounds against the chosen amount, not the derived gift", () => {
+    // £5.00 is allowed even though the resulting gift (£4.45) is below the
+    // £5.00 minimum — the floor applies to what the supporter pays.
+    expect(calculateFeesForTotal(500, "gbp", live).ok).toBe(true);
+    expect(calculateFeesForTotal(499, "gbp", live)).toEqual({
+      ok: false,
+      error: "below-minimum",
+    });
+    expect(calculateFeesForTotal(50_001, "gbp", live)).toEqual({
+      ok: false,
+      error: "above-maximum",
+    });
+  });
+
+  it("rejects unsupported currencies and junk amounts", () => {
+    expect(calculateFeesForTotal(1000, "jpy", live)).toEqual({
+      ok: false,
+      error: "unsupported-currency",
+    });
+    expect(calculateFeesForTotal(10.5, "gbp", live)).toEqual({
+      ok: false,
+      error: "invalid-amount",
+    });
   });
 });

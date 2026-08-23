@@ -6,10 +6,15 @@ import { audiences } from "@/lib/content/audiences";
 import { articles } from "@/lib/content/blog";
 
 describe("sitemap", () => {
-  const entries = sitemap();
-  const urls = entries.map((entry) => entry.url);
+  // Async since creator pages come from the database (ADR-026). Supabase is
+  // unconfigured under test, so creatorEntries() fails safe to none and these
+  // assertions cover the static, content-derived entries.
+  const entriesPromise = sitemap();
+  const allEntries = async () => await entriesPromise;
+  const allUrls = async () => (await entriesPromise).map((entry) => entry.url);
 
-  it("covers every public static route in every locale", () => {
+  it("covers every public static route in every locale", async () => {
+    const urls = await allUrls();
     for (const route of staticRoutes) {
       for (const locale of locales) {
         const path = route === "/" ? `/${locale}` : `/${locale}${route}`;
@@ -18,7 +23,8 @@ describe("sitemap", () => {
     }
   });
 
-  it("covers every audience landing page in every locale", () => {
+  it("covers every audience landing page in every locale", async () => {
+    const urls = await allUrls();
     for (const audience of audiences) {
       for (const locale of locales) {
         expect(urls).toContain(
@@ -28,7 +34,8 @@ describe("sitemap", () => {
     }
   });
 
-  it("covers every blog article in every locale", () => {
+  it("covers every blog article in every locale", async () => {
+    const urls = await allUrls();
     for (const article of articles) {
       for (const locale of locales) {
         expect(urls).toContain(
@@ -38,8 +45,8 @@ describe("sitemap", () => {
     }
   });
 
-  it("gives every entry hreflang alternates for all locales plus x-default", () => {
-    for (const entry of entries) {
+  it("gives every entry hreflang alternates for all locales plus x-default", async () => {
+    for (const entry of await allEntries()) {
       const languages = entry.alternates?.languages as Record<string, string>;
       expect(languages).toBeDefined();
       for (const locale of locales) {
@@ -51,11 +58,13 @@ describe("sitemap", () => {
     }
   });
 
-  it("contains no duplicate URLs", () => {
+  it("contains no duplicate URLs", async () => {
+    const urls = await allUrls();
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it("contains no unprefixed URLs and nothing outside the canonical origin", () => {
+  it("contains no unprefixed URLs and nothing outside the canonical origin", async () => {
+    const urls = await allUrls();
     const localePattern = new RegExp(
       `^https://buymeatee\\.com/(${locales.join("|")})(/|$)`,
     );
@@ -64,9 +73,12 @@ describe("sitemap", () => {
     }
   });
 
-  it("includes no private or noindex surfaces", () => {
+  it("includes no private or noindex surfaces", async () => {
+    const urls = await allUrls();
     for (const url of urls) {
-      expect(url).not.toMatch(/\/(dashboard|settings|admin|sign-in|gifts|t)\//);
+      // /t/ is absent from this list on purpose: creator pages are indexable
+      // (ADR-026) and belong in the sitemap when they have real content.
+      expect(url).not.toMatch(/\/(dashboard|settings|admin|sign-in|gifts)\//);
       // Legal pages are noindex (operator name/address kept out of search).
       expect(url).not.toMatch(/\/(privacy|terms|impressum|accessibility)$/);
     }

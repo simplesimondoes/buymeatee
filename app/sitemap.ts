@@ -3,16 +3,25 @@ import type { MetadataRoute } from "next";
 import { locales } from "@/i18n/locales";
 import { audiences } from "@/lib/content/audiences";
 import { articles } from "@/lib/content/blog";
+import { listPublicCreators, listPublicGoals } from "@/lib/discover/queries";
 import { canonicalUrl, hreflangAlternates } from "@/lib/seo/metadata";
 
 /**
  * Indexable public routes only (locale-free paths). Dashboards, settings,
- * admin, sign-in, gift confirmations and creator pages (noindex, ADR-016)
- * are deliberately absent. The legal pages (privacy, terms, Impressum,
+ * admin, sign-in and gift confirmations are deliberately absent. Creator pages
+ * ARE included now they are indexable (ADR-026) — see creatorEntries below.
+ * The legal pages (privacy, terms, Impressum,
  * accessibility) are also absent: they are noindex so the operator's name and
  * address stay out of search results, so advertising them here would be
  * contradictory.
  */
+/**
+ * Creator entries come from the database, so the sitemap must not be frozen at
+ * build time — a newly published creator page would never be advertised.
+ * Revalidated hourly, matching the cadence of /discover's cross-creator reads.
+ */
+export const revalidate = 3600;
+
 export const staticRoutes = [
   "/",
   "/discover",
@@ -29,7 +38,46 @@ export const staticRoutes = [
  * hreflang alternates map (Google requires alternates to cross-reference
  * from every language version).
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+/**
+ * Creator pages with enough substance to be indexed, mirroring the gate in
+ * app/[locale]/t/[username]/page.tsx. Deliberately conservative: a sitemap must
+ * never advertise a noindex URL, so a creator who qualifies only through their
+ * long-form `about` (not selected by these queries) is omitted rather than
+ * risked. Reads go through the RLS-backed anon client, so deactivated creators
+ * drop out automatically, and any failure yields no entries — a sitemap missing
+ * creator pages is a much smaller problem than a sitemap that fails to build.
+ */
+async function creatorEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const [creators, goals] = await Promise.all([
+      listPublicCreators(),
+      listPublicGoals(),
+    ]);
+    const withActiveGoal = new Set(
+      goals.filter((goal) => goal.status === "active").map((goal) => goal.creator_id),
+    );
+    return creators
+      .filter(
+        (creator) =>
+          Boolean(creator.username) &&
+          (Boolean(creator.bio?.trim()) || withActiveGoal.has(creator.id)),
+      )
+      .flatMap((creator) =>
+        locales.map((locale) => ({
+          url: canonicalUrl(`/t/${creator.username}`, locale),
+          changeFrequency: "daily" as const,
+          priority: 0.8,
+          alternates: {
+            languages: hreflangAlternates(`/t/${creator.username}`),
+          },
+        })),
+      );
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = staticRoutes.flatMap((route) =>
     locales.map((locale) => ({
       url: canonicalUrl(route, locale),
@@ -67,5 +115,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       })),
   );
 
-  return [...pages, ...audienceEntries, ...blogEntries];
+  return [
+    ...pages,
+    ...audienceEntries,
+    ...blogEntries,
+    ...(await creatorEntries()),
+  ];
 }

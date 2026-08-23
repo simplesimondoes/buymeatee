@@ -9,6 +9,10 @@ import {
   markGiftPaidVerified,
   transitionGiftStatus,
 } from "@/lib/payments/webhooks";
+import {
+  findGiftsMissingSettlement,
+  recordGiftSettlement,
+} from "@/lib/payments/settlements";
 import { getStripeClient, isLivemode } from "@/lib/stripe/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -80,7 +84,7 @@ export async function reconcileStuckGifts(): Promise<ReconciliationReport> {
 
       const session = await stripe.checkout.sessions.retrieve(
         row.stripe_checkout_session_id,
-        { expand: ["payment_intent.latest_charge"] },
+        { expand: ["payment_intent.latest_charge.balance_transaction"] },
       );
 
       if (session.payment_status === "paid" && session.payment_intent) {
@@ -202,6 +206,77 @@ export async function reconcileGoalProgress(): Promise<GoalProgressReport> {
   logPaymentEvent("info", "reconciliation.goals_completed", {
     checked: report.checked,
     drifted: report.drifted.length,
+  });
+  return report;
+}
+
+// ---------------------------------------------------------------------------
+// Settlement backfill
+// ---------------------------------------------------------------------------
+
+export interface SettlementBackfillReport {
+  scanned: number;
+  recorded: number;
+  /** Charge has not settled at Stripe yet — retry on a later run. */
+  unavailable: number;
+  /** Converted payment: Stripe's fee is in another currency, so not comparable. */
+  currencyMismatch: number;
+  failed: number;
+}
+
+/**
+ * Capture the real Stripe cost for paid gifts that have no settlement row —
+ * gifts paid before this instrumentation existed, and any whose charge had not
+ * settled when the webhook ran. Safe to run repeatedly: recording is
+ * idempotent, and anything still unsettled is simply picked up next time.
+ */
+export async function backfillGiftSettlements(
+  limit = 100,
+): Promise<SettlementBackfillReport> {
+  const report: SettlementBackfillReport = {
+    scanned: 0,
+    recorded: 0,
+    unavailable: 0,
+    currencyMismatch: 0,
+    failed: 0,
+  };
+
+  const gifts = await findGiftsMissingSettlement(isLivemode(), limit);
+  const stripe = getStripeClient();
+
+  for (const gift of gifts) {
+    report.scanned += 1;
+    if (!gift.stripe_charge_id) {
+      report.failed += 1;
+      continue;
+    }
+    try {
+      const charge = await stripe.charges.retrieve(gift.stripe_charge_id, {
+        expand: ["balance_transaction"],
+      });
+      const outcome = await recordGiftSettlement(gift, charge);
+      if (outcome === "recorded" || outcome === "already-recorded") {
+        report.recorded += 1;
+      } else if (outcome === "unavailable") {
+        report.unavailable += 1;
+      } else if (outcome === "currency-mismatch") {
+        report.currencyMismatch += 1;
+      } else {
+        report.failed += 1;
+      }
+    } catch (error) {
+      report.failed += 1;
+      logPaymentEvent("warn", "reconciliation.settlement_backfill_failed", {
+        gift_id: gift.id,
+        reason: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  }
+
+  logPaymentEvent("info", "reconciliation.settlements_completed", {
+    scanned: report.scanned,
+    recorded: report.recorded,
+    unavailable: report.unavailable,
   });
   return report;
 }

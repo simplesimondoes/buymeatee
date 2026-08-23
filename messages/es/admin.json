@@ -196,7 +196,9 @@
       "activeCreators": "Creadores apoyados, últimos 30 días",
       "repeatRate": "Tasa de apoyo recurrente",
       "repeatRateHint": "Proporción de los {total} apoyos identificados que apoyaron más de una vez",
-      "deactivated": "Cuentas desactivadas"
+      "deactivated": "Cuentas desactivadas",
+      "dormantAccounts": "Cuentas de pago inactivas",
+      "dormantAccountsHint": "Pueden cobrar pero no han generado nada en 90 días; Stripe factura una cuota mensual por cuenta de todos modos."
     },
     "periods": {
       "vsPrev7": "vs los 7 días anteriores"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "Volumen de apoyo",
       "commissionGrowthLabel": "Comisión"
     },
+    "margin": {
+      "heading": "Costes de tarjeta verificados",
+      "empty": "Aún no hay datos de comisiones verificados. Los costes reales de Stripe aparecerán aquí cuando se liquide un Tee pagado; la reconciliación completa los anteriores.",
+      "assumed": "Gestión estimada",
+      "actual": "Comisiones reales de Stripe",
+      "netMargin": "Margen neto",
+      "coverage": "Medido",
+      "coverageValue": "{settled} de {total} Tees ({percent} %)",
+      "overCollected": "Cobrado por encima de lo estimado en",
+      "underCollected": "Cobrado por debajo de lo estimado en",
+      "onTarget": "Exactamente lo estimado.",
+      "lossMaking": "{count, plural, one {# Tee costó más en comisiones de Stripe de lo que generó.} other {# Tees costaron más en comisiones de Stripe de lo que generaron.}}",
+      "optIn": "Seguidores que cubren los costes:"
+    },
     "churn": {
       "heading": "Retención y bajas",
       "description": "Las bajas cuentan las desactivaciones de cuenta — la única señal de salida que la plataforma registra hoy (no hay suscripciones que cancelar). Una tasa de bajas basada en inactividad necesita más historial para ser significativa.",
@@ -268,6 +284,25 @@
         "deactivated": "Desactivadas",
         "activeAtStart": "Activas al inicio del mes",
         "rate": "Tasa de bajas"
+      }
+    },
+    "platformCosts": {
+      "heading": "Costes de la plataforma",
+      "intro": "Costes que no pertenecen a ningún Tee concreto, leídos en directo del libro de Stripe: comisiones de Connect por cuenta, conversión de divisas, pagos y disputas. Son precisamente los que un porcentaje por donación nunca recupera y, con poco volumen, suelen ser lo que deja un saldo en rojo.",
+      "unavailable": "Stripe no está configurado, así que los costes de la plataforma aún no pueden leerse.",
+      "empty": "No hay costes ajenos a donaciones en este periodo.",
+      "window": "Últimos {days} días, del libro de Stripe.",
+      "total": "Coste neto ajeno a donaciones",
+      "truncated": "El análisis alcanzó su límite de páginas: estas cifras son un mínimo, no un total. Consulta la exportación de Stripe para el cuadro completo.",
+      "lineCount": "{count, plural, one {# línea} other {# líneas}}",
+      "lines": {
+        "connectAccountBilling": "Comisión de Connect por cuenta activa",
+        "connectVolumeBilling": "Comisión de Connect por volumen",
+        "payoutFees": "Comisiones de pago",
+        "currencyConversion": "Conversión de divisas",
+        "multicurrencySettlement": "Liquidación multidivisa",
+        "disputes": "Disputas",
+        "otherStripeFees": "Otras comisiones de Stripe"
       }
     }
   },

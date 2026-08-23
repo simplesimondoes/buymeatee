@@ -180,7 +180,7 @@ export async function LegalPage({
       />
       <section className="bg-white">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          {locale !== "en" ? (
+          {locale !== "en-gb" ? (
             /* Governing-language notice — non-English locales only. */
             <div
               role="note"

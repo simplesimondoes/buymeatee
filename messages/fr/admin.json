@@ -196,7 +196,9 @@
       "activeCreators": "Créateurs soutenus, 30 derniers jours",
       "repeatRate": "Taux de supporters récurrents",
       "repeatRateHint": "Part des {total} supporters identifiés ayant soutenu plus d'une fois",
-      "deactivated": "Comptes désactivés"
+      "deactivated": "Comptes désactivés",
+      "dormantAccounts": "Comptes de versement dormants",
+      "dormantAccountsHint": "Peuvent encaisser mais n'ont rien gagné depuis 90 jours — Stripe facture malgré tout des frais mensuels par compte."
     },
     "periods": {
       "vsPrev7": "vs les 7 jours précédents"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "Volume de soutien",
       "commissionGrowthLabel": "Commission"
     },
+    "margin": {
+      "heading": "Coûts de carte vérifiés",
+      "empty": "Aucune donnée de frais vérifiée pour l'instant. Les coûts Stripe réels apparaîtront ici dès qu'un Tee payé sera réglé — le rapprochement complète les plus anciens.",
+      "assumed": "Traitement estimé",
+      "actual": "Frais Stripe réels",
+      "netMargin": "Marge nette",
+      "coverage": "Mesuré",
+      "coverageValue": "{settled} Tees sur {total} ({percent} %)",
+      "overCollected": "Perçu au-delà de l'hypothèse de",
+      "underCollected": "Perçu en deçà de l'hypothèse de",
+      "onTarget": "Exactement conforme à l'hypothèse.",
+      "lossMaking": "{count, plural, one {# Tee a coûté plus de frais Stripe qu'il n'a rapporté.} other {# Tees ont coûté plus de frais Stripe qu'ils n'ont rapporté.}}",
+      "optIn": "Supporters prenant en charge les frais :"
+    },
     "churn": {
       "heading": "Fidélisation & attrition",
       "description": "L'attrition compte les désactivations de compte — le seul signal de départ que la plateforme enregistre aujourd'hui (il n'y a pas d'abonnement à résilier). Une attrition fondée sur l'inactivité demandera plus d'historique pour être pertinente.",
@@ -268,6 +284,25 @@
         "deactivated": "Désactivés",
         "activeAtStart": "Actifs en début de mois",
         "rate": "Taux d'attrition"
+      }
+    },
+    "platformCosts": {
+      "heading": "Coûts de la plateforme",
+      "intro": "Des coûts qui n'appartiennent à aucun Tee, lus en direct dans le registre Stripe : frais Connect par compte, conversion de devises, versements et litiges. C'est précisément ce qu'un pourcentage par don ne peut jamais récupérer — et à faible volume, c'est en général ce qui met un solde dans le rouge.",
+      "unavailable": "Stripe n'est pas configuré, les coûts de la plateforme ne peuvent pas encore être lus.",
+      "empty": "Aucun coût hors don sur cette période.",
+      "window": "Derniers {days} jours, d'après le registre Stripe.",
+      "total": "Coût net hors dons",
+      "truncated": "L'analyse a atteint sa limite de pages : ces chiffres sont un plancher, pas un total. Consultez l'export Stripe pour le tableau complet.",
+      "lineCount": "{count, plural, one {# ligne} other {# lignes}}",
+      "lines": {
+        "connectAccountBilling": "Frais Connect par compte actif",
+        "connectVolumeBilling": "Frais Connect sur volume",
+        "payoutFees": "Frais de versement",
+        "currencyConversion": "Conversion de devises",
+        "multicurrencySettlement": "Règlement multidevise",
+        "disputes": "Litiges",
+        "otherStripeFees": "Autres frais Stripe"
       }
     }
   },

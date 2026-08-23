@@ -1,0 +1,85 @@
+{
+  "supportOptions": {
+    "nineHoles": {
+      "description": "Meaningful backing toward the next competitive nine."
+    }
+  },
+  "exampleGoals": {
+    "charityChallengeRound": {
+      "description": "Four rounds in one day, with every tee counting toward a local children's hospital."
+    },
+    "scotlandLinksTrip": {
+      "title": "Pacific Coast Links Trip",
+      "description": "Playing and filming five historic links courses along the Pacific coast."
+    },
+    "amateurChampionshipEntry": {
+      "title": "State Amateur Entry",
+      "description": "Entry fees and travel for a full season of state and regional amateur events."
+    },
+    "juniorSeasonFund": {
+      "description": "Coaching blocks and state junior events for our 12-year-old — page run by dad."
+    }
+  },
+  "previewCreators": {
+    "firstTeeNorth": {
+      "goalTitle": "Junior golf program",
+      "location": "Detroit",
+      "country": "Michigan"
+    },
+    "caddieLive": {
+      "location": "Austin",
+      "country": "Texas"
+    },
+    "sarahBell": {
+      "location": "Scottsdale",
+      "country": "Arizona",
+      "bio": "Filming an honest, unsponsored look at life around the desert golf boom."
+    },
+    "jackMorrison": {
+      "location": "Jacksonville",
+      "country": "Florida"
+    },
+    "priyaShah": {
+      "location": "Pinehurst",
+      "country": "North Carolina",
+      "goalTitle": "State Amateur season"
+    },
+    "callumReid": {
+      "location": "Monterey",
+      "country": "California",
+      "goalTitle": "Pacific Coast Links Trip",
+      "bio": "Playing and filming historic links courses along the Pacific coast."
+    },
+    "fairwaySociety": {
+      "location": "Charlotte",
+      "country": "North Carolina",
+      "goalTitle": "League season",
+      "bio": "A friendly league running affordable golf days across the Carolinas."
+    },
+    "coachDan": {
+      "location": "Dallas",
+      "country": "Texas"
+    },
+    "linksCamera": {
+      "location": "Bandon",
+      "country": "Oregon"
+    },
+    "backNinePod": {
+      "location": "Chicago",
+      "country": "Illinois"
+    },
+    "meganFrost": {
+      "location": "Phoenix",
+      "country": "Arizona"
+    },
+    "clubhouseRevival": {
+      "location": "Savannah",
+      "country": "Georgia"
+    }
+  },
+  "previewActivity": {
+    "juniorProgramme": {
+      "target": "the Junior golf program"
+    }
+  }
+}

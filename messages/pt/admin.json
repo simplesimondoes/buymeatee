@@ -196,7 +196,9 @@
       "activeCreators": "Criadores apoiados, últimos 30 dias",
       "repeatRate": "Taxa de apoiantes recorrentes",
       "repeatRateHint": "Percentagem dos {total} apoiantes identificados que apoiaram mais do que uma vez",
-      "deactivated": "Contas desativadas"
+      "deactivated": "Contas desativadas",
+      "dormantAccounts": "Contas de pagamento inativas",
+      "dormantAccountsHint": "Podem cobrar mas não geraram nada em 90 dias — a Stripe cobra uma taxa mensal por conta de qualquer forma."
     },
     "periods": {
       "vsPrev7": "vs os 7 dias anteriores"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "Volume de apoio",
       "commissionGrowthLabel": "Comissão"
     },
+    "margin": {
+      "heading": "Custos de cartão verificados",
+      "empty": "Ainda não há dados de taxas verificados. Os custos reais da Stripe aparecem aqui quando um Tee pago é liquidado — a reconciliação preenche os anteriores.",
+      "assumed": "Processamento estimado",
+      "actual": "Taxas reais da Stripe",
+      "netMargin": "Margem líquida",
+      "coverage": "Medido",
+      "coverageValue": "{settled} de {total} Tees ({percent} %)",
+      "overCollected": "Cobrado acima da estimativa em",
+      "underCollected": "Cobrado abaixo da estimativa em",
+      "onTarget": "Exatamente conforme estimado.",
+      "lossMaking": "{count, plural, one {# Tee custou mais em taxas da Stripe do que rendeu.} other {# Tees custaram mais em taxas da Stripe do que renderam.}}",
+      "optIn": "Apoiantes que cobrem os custos:"
+    },
     "churn": {
       "heading": "Retenção e perda",
       "description": "A perda conta as desativações de conta — o único sinal de saída que a plataforma regista hoje (não há subscrições para cancelar). Uma taxa de perda baseada em inatividade precisa de mais histórico para ser significativa.",
@@ -268,6 +284,25 @@
         "deactivated": "Desativadas",
         "activeAtStart": "Ativas no início do mês",
         "rate": "Taxa de perda"
+      }
+    },
+    "platformCosts": {
+      "heading": "Custos da plataforma",
+      "intro": "Custos que não pertencem a nenhum Tee, lidos em direto do registo da Stripe: taxas Connect por conta, conversão de moeda, pagamentos e disputas. São exatamente os que uma percentagem por presente nunca recupera e, com pouco volume, são normalmente o que deixa um saldo negativo.",
+      "unavailable": "A Stripe não está configurada, pelo que os custos da plataforma ainda não podem ser lidos.",
+      "empty": "Sem custos alheios a presentes neste período.",
+      "window": "Últimos {days} dias, do registo da Stripe.",
+      "total": "Custo líquido alheio a presentes",
+      "truncated": "A análise atingiu o limite de páginas: estes valores são um mínimo, não um total. Consulte a exportação da Stripe para o quadro completo.",
+      "lineCount": "{count, plural, one {# linha} other {# linhas}}",
+      "lines": {
+        "connectAccountBilling": "Taxa Connect por conta ativa",
+        "connectVolumeBilling": "Taxa Connect por volume",
+        "payoutFees": "Taxas de pagamento",
+        "currencyConversion": "Conversão de moeda",
+        "multicurrencySettlement": "Liquidação multimoeda",
+        "disputes": "Disputas",
+        "otherStripeFees": "Outras taxas da Stripe"
       }
     }
   },

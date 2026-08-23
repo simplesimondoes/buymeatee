@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { allFaqs, faqGroups, homepageFaqs } from "@/lib/content/faqs";
-import faqMessages from "@/messages/en/faq.json";
+import faqMessages from "@/messages/en-gb/faq.json";
 
 /**
  * The FAQ structure is key-based; every referenced key must resolve to a
- * non-empty string in the English source catalog (messages/en/faq.json).
+ * non-empty string in the English source catalog (messages/en-gb/faq.json).
  */
 
 function resolve(key: string): string {

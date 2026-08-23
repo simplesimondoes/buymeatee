@@ -147,7 +147,7 @@ describe("smoke: i18n renders", () => {
         isOwner={false}
         isSignedIn={false}
         currentUserId={null}
-        signInHref="/en/sign-in"
+        signInHref="/en-gb/sign-in"
         pageUrl="https://buymeatee.com/t/james"
       />,
     );

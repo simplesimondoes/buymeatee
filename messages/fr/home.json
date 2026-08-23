@@ -81,8 +81,8 @@
         "body": "BuyMeATee prélève des frais de plateforme de {platformPercent}, plus des frais de traitement du paiement de {paymentPercent} et de petits frais fixes de traitement."
       },
       "onTop": {
-        "title": "Les créateurs reçoivent l'intégralité du montant",
-        "body": "Les frais s'ajoutent à chaque contribution au lieu d'en être déduits — et les supporters voient le total exact avant de confirmer."
+        "title": "Frais ajoutés par défaut",
+        "body": "Les frais s'ajoutent à la contribution, de sorte que le golfeur reçoit l'intégralité du montant. Un supporter peut choisir de ne pas les prendre en charge — et nous affichons toujours le total exact, ainsi que le montant reçu par le golfeur, avant toute confirmation."
       }
     },
     "cta": "En savoir plus sur les paiements et les frais"

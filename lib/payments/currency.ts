@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/i18n/locales";
 import { formatMinorAmount as formatMinorAmountLocalized } from "@/lib/i18n/format";
 
 /**
@@ -54,5 +55,32 @@ export function formatMinorAmount(
   amount: number,
   currency: SupportedCurrency,
 ): string {
-  return formatMinorAmountLocalized(amount, currency, "en");
+  return formatMinorAmountLocalized(amount, currency, "en-gb");
+}
+
+/**
+ * The currency a visitor in this locale most likely transacts in.
+ *
+ * Used for *presentational* choices only — which fee percentage to quote on the
+ * marketing pages — never to decide a real charge. A gift's currency always
+ * comes from the recipient's settlement currency, verified server-side.
+ *
+ * ja/ko fall back to eur because JPY and KRW are zero-decimal and deliberately
+ * unsupported (ADR-017); quoting a euro rate is honest, inventing a yen one
+ * would not be.
+ */
+const LOCALE_CURRENCY: Record<AppLocale, SupportedCurrency> = {
+  "en-gb": "gbp",
+  "en-us": "usd",
+  de: "eur",
+  fr: "eur",
+  es: "eur",
+  it: "eur",
+  pt: "eur",
+  ja: "eur",
+  ko: "eur",
+};
+
+export function currencyForLocale(locale: AppLocale): SupportedCurrency {
+  return LOCALE_CURRENCY[locale] ?? "gbp";
 }

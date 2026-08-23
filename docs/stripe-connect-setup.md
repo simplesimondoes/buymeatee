@@ -27,11 +27,23 @@ recipientTargetAmount = giftAmount        (always)
 
 - Platform fee: 5% of the gift (`STRIPE_PLATFORM_FEE_BPS=500`), added on top.
 - Payment handling: a grossed-up estimate of Stripe's processing charge on the
-  whole total (default 1.5% + 20p/25c). Stripe's real fee varies by card and
-  country, so the UI says "estimated card-processing costs" and never claims
-  Stripe's exact charge. If real Stripe fees materially exceed the assumption,
-  raise `STRIPE_PAYMENT_FEE_PERCENT` / fixed amounts and bump
-  `FEE_MODEL_VERSION` in `lib/payments/config.ts`.
+  whole total (default 2.5% + 20p/25c). This percentage is a **blended**
+  assumption across card types, not any single Stripe rate: domestic consumer
+  cards sit below it, while commercial, EEA and international cards plus
+  currency conversion sit above it. Domestic payments therefore over-collect
+  slightly and cross-border ones under-collect; the surplus is what absorbs
+  refund and dispute costs, which are never charged to the supporter or the
+  creator. The UI says "estimated card-processing costs" and never claims
+  Stripe's exact charge.
+- **Tune it from measured data, not guesswork.** Every paid gift's real cost is
+  recorded in `gift_settlements` (see below), and `/admin/analytics` shows
+  assumed vs actual vs net margin per currency with its coverage. If actual
+  consistently exceeds assumed, raise `STRIPE_PAYMENT_FEE_PERCENT` / the fixed
+  amounts and bump `FEE_MODEL_VERSION` in `lib/payments/config.ts`.
+- Minimum gift: 500 minor units (£5/€5/$5; krona x10). Below this the fixed part
+  of card processing is a double-digit percentage of the gift, which looks
+  predatory to the supporter and leaves too little to cover a later refund.
+  Presets must never fall below the minimum — a test pins this.
 - All amounts are integer minor units. Floating-point currency maths is
   forbidden everywhere in the payment domain.
 
@@ -248,6 +260,83 @@ manual script below with test cards.
   `processing`, repairs safe drift through the same verified path as webhooks
   (idempotent notifications), cancels stale drafts and flags mismatches for
   manual review. Nothing ever requires manually replaying webhooks.
+
+## Cover-the-costs choice (ADR-027)
+
+Fees are added on top by default, so the recipient receives the whole gift. A
+supporter may decline, and then:
+
+- they pay **exactly the amount they chose**, and
+- the **recipient** absorbs the platform fee and card processing.
+
+The platform never absorbs it. On a £5 gift Stripe's fixed component alone
+exceeds the 5% platform fee, so a platform-absorbed decline would settle at a
+loss — the precise failure this fee work exists to prevent. Worked example at
+the current defaults: a £5.00 decline pays £5.00, the golfer receives £4.45
+(89.0%) and the platform keeps £0.22. The proportion improves with size (92.1%
+at £25) because the 20p fixed part is what bites.
+
+- Both modes keep `gift_amount` meaning "what the recipient receives", so the
+  `gifts_total_consistent` / `gifts_application_fee_consistent` constraints hold
+  unchanged: declining lowers the gift, it does not raise the total.
+- Goal progress therefore credits the **net** amount. A declined £5 moves a goal
+  by £4.45; inflating it by money nobody received would break ADR-011.
+- **Wish-list items never offer the choice.** They are funded outright
+  (ADR-018), so the item's full price must arrive. Enforced in the composer, in
+  `createGiftCheckout()` and by the
+  `gifts_wishlist_requires_covered_costs` constraint.
+- Only the supporter's *choice* crosses the trust boundary; every amount is
+  recalculated server-side, and an absent or malformed `coverCosts` is read as
+  **true** so a broken payload can never quietly reduce a payout.
+- Opt-in rate per currency is on `/admin/analytics` beside the margin panel.
+  Read them together: a falling opt-in rate explains a falling creator payout,
+  not a falling platform margin.
+- Default state: `GIFT_COVER_COSTS_DEFAULT` (ticked unless set to `false`).
+
+## Platform costs (what Stripe charges you, not the gift)
+
+`/admin/analytics` → **Platform costs** reads Stripe's balance-transaction
+ledger live and groups the non-gift lines by cause (ADR-029).
+
+- **This is a different question from the margin panel.** That one asks "is the
+  fee model right?"; this asks "is the platform costing me money?" A healthy
+  per-gift margin alongside a negative platform total is a real and observed
+  state — the August 2026 ledger had EUR down €3.82 while GBP was up £3.24, and
+  82% of the deficit was non-gift cost.
+- **Connect active-account billing scales with sign-ups, not gifts.** It is
+  charged monthly per active connected account regardless of volume, so a funnel
+  full of creators who never get supported is a standing loss. The **Dormant
+  payout accounts** tile (chargeable, no paid Tee in 90 days) keeps that visible.
+- **Currency conversion and multicurrency settlement** should trend to zero now
+  the gift-currency guard fails closed. If they do not, check that your platform
+  Stripe account holds a settlement balance in every currency you accept —
+  otherwise each charge converts on the way in.
+- The scan is capped; when it says so, the figures are a **floor**. Pull the
+  full balance-transaction export for the complete picture.
+- Unrecognised ledger descriptions are grouped as "Other Stripe fees" rather
+  than dropped, so the total never silently understates.
+
+## Settlement measurement (what Stripe actually charged)
+
+`gift_settlements` records the real per-charge cost so the blended assumption
+above can be validated instead of trusted (ADR-026).
+
+- Written **only** by the verified webhook path and by reconciliation
+  (`lib/payments/settlements.ts`). Service-role only: no client grants, and
+  deliberately not columns on `gifts`, which creators can read.
+- Capture is idempotent — the first capture wins, so replays never rewrite it.
+- A charge that settled in a different currency from the gift is flagged and
+  skipped: its fee is not comparable with the application fee.
+- Backfill runs with reconciliation (`POST /api/admin/reconcile` returns a
+  `settlements` report), covering gifts paid before this existed and charges
+  that had not settled when the webhook fired.
+- **What this does not cover.** Costs that are not attributable to a single
+  gift stay outside the model: Stripe's per-connected-account monthly fees,
+  dispute fees and payout fees. At low volume these are the likeliest reason a
+  platform balance goes negative, and they cannot be recovered through a
+  per-gift percentage. Read them from Stripe's balance-transaction export
+  (group by `type` / `reporting_category`); do not read the margin panel as
+  platform profitability.
 
 ## Known limitations / deliberate choices
 

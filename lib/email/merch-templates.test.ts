@@ -12,7 +12,7 @@ describe("renderMerchOrderConfirmationEmail", () => {
       publicReference: "BMT-MERCH-ABC123",
       total: 3499,
       currency: "gbp",
-      locale: "en",
+      locale: "en-gb",
     });
     expect(email.subject).toContain("BMT-MERCH-ABC123");
     expect(email.html).toContain("BMT-MERCH-ABC123");
@@ -28,7 +28,7 @@ describe("renderMerchOrderShippedEmail", () => {
       publicReference: "BMT-MERCH-XYZ",
       carrier: "Royal Mail",
       trackingUrl: "https://track/RM1",
-      locale: "en",
+      locale: "en-gb",
     });
     expect(email.html).toContain("BMT-MERCH-XYZ");
     expect(email.html).toContain("Royal Mail");
@@ -38,7 +38,7 @@ describe("renderMerchOrderShippedEmail", () => {
   it("omits the tracking CTA when no URL is available", async () => {
     const email = await renderMerchOrderShippedEmail({
       publicReference: "BMT-MERCH-XYZ",
-      locale: "en",
+      locale: "en-gb",
     });
     expect(email.html).not.toContain("track/");
   });
@@ -50,7 +50,7 @@ describe("renderMerchSaleRecordedEmail", () => {
       productTitle: "Birdie Tee",
       profit: 1080,
       currency: "gbp",
-      locale: "en",
+      locale: "en-gb",
     });
     expect(email.html).toContain("Birdie Tee");
     expect(email.html).toContain("£10.80");
@@ -62,7 +62,7 @@ describe("renderMerchSaleRecordedEmail", () => {
       productTitle: "<script>x</script>",
       profit: 500,
       currency: "gbp",
-      locale: "en",
+      locale: "en-gb",
     });
     expect(email.html).not.toContain("<script>x</script>");
     expect(email.html).toContain("&lt;script&gt;");

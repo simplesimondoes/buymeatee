@@ -25,12 +25,16 @@ export interface AnalyticsProfileRow {
 }
 
 export interface AnalyticsAccountRow {
+  /** Joins to gifts.recipient_user_id to spot accounts earning nothing. */
+  user_id: string;
   details_submitted: boolean;
   charges_enabled: boolean;
   created_at: string;
 }
 
 export interface AnalyticsGiftRow {
+  /** Joins to gift_settlements.gift_id — never rendered. */
+  id: string;
   created_at: string;
   paid_at: string | null;
   status: string;
@@ -38,6 +42,8 @@ export interface AnalyticsGiftRow {
   gift_amount: number;
   application_fee_amount: number;
   amount_refunded: number;
+  /** False when the recipient absorbed the fees instead (ADR-027). */
+  costs_covered: boolean;
   sender_user_id: string | null;
   /** Used only to de-duplicate repeat supporters in memory — never rendered. */
   sender_email: string | null;
@@ -45,10 +51,26 @@ export interface AnalyticsGiftRow {
   livemode: boolean;
 }
 
+/**
+ * Verified settlement rows (gift_settlements): what Stripe ACTUALLY charged.
+ * Absent for gifts paid before the instrumentation existed and for charges that
+ * had not settled when the webhook ran, so every figure derived from these is
+ * reported alongside its coverage rather than presented as the whole picture.
+ */
+export interface AnalyticsSettlementRow {
+  gift_id: string;
+  currency: SupportedCurrency;
+  assumed_handling_amount: number;
+  application_fee_amount: number;
+  stripe_fee_amount: number;
+  platform_margin_amount: number;
+}
+
 export interface AnalyticsSourceRows {
   profiles: AnalyticsProfileRow[];
   accounts: AnalyticsAccountRow[];
   gifts: AnalyticsGiftRow[];
+  settlements: AnalyticsSettlementRow[];
 }
 
 export interface SignupPoint {
@@ -77,6 +99,28 @@ export interface GrowthTriple {
   year: WindowComparison; // last 365 days vs the 365 before
 }
 
+/**
+ * Measured cost of card processing for one currency, over the subset of paid
+ * gifts that carry a verified settlement row. Every total here covers the SAME
+ * gifts, so assumed and actual are directly comparable; `coveragePercent` says
+ * how much of the paid volume that subset represents.
+ */
+export interface SettlementReport {
+  settledGiftCount: number;
+  /** Share of paid gifts with verified fee data (0-100); null when none paid. */
+  coveragePercent: number | null;
+  /** Handling the fee model assumed, over settled gifts only. */
+  assumedHandling: number;
+  /** What Stripe actually took, over the same gifts. */
+  actualStripeFees: number;
+  /** Application fee collected, over the same gifts. */
+  commission: number;
+  /** commission - actualStripeFees. Negative means those gifts lost money. */
+  netMargin: number;
+  /** Gifts whose own margin was negative. */
+  lossMakingGiftCount: number;
+}
+
 export interface CurrencyReport {
   currency: SupportedCurrency;
   giftCount: number;
@@ -88,6 +132,15 @@ export interface CurrencyReport {
   monthly: MoneyPoint[];
   volumeGrowth: GrowthTriple;
   commissionGrowth: GrowthTriple;
+  /**
+   * Share of paid gifts where the supporter covered the fees (0-100); null when
+   * there are none. The number that says whether the cover-costs prompt works —
+   * read the margin report next to it, since a decline moves the cost to the
+   * creator, not to the platform.
+   */
+  costsCoveredPercent: number | null;
+  /** Verified actual-vs-assumed cost. Empty coverage until settlements exist. */
+  settlement: SettlementReport;
 }
 
 export interface ChurnPoint {
@@ -106,6 +159,13 @@ export interface AnalyticsSnapshot {
     testGifts: number;
     deactivated: number;
     activeCreators30d: number;
+    /**
+     * Connect accounts that can charge but have received no paid Tee in 90
+     * days. Stripe bills a monthly fee per active connected account regardless
+     * of volume, so this is the platform cost that scales with SIGN-UPS rather
+     * than with gifts — the one a per-gift percentage can never recover.
+     */
+    dormantAccounts: number;
     /** Share of identified supporters with 2+ paid Tees; null until any exist. */
     repeatSupporterRatePercent: number | null;
     identifiedSupporters: number;
@@ -260,7 +320,7 @@ export function buildAnalyticsSnapshot(
   rows: AnalyticsSourceRows,
   now: Date,
 ): AnalyticsSnapshot {
-  const { profiles, accounts, gifts } = rows;
+  const { profiles, accounts, gifts, settlements } = rows;
 
   // --- Sign-ups -----------------------------------------------------------
   const launch = earliestEventTime(rows);
@@ -307,6 +367,13 @@ export function buildAnalyticsSnapshot(
   const paidLiveGifts = gifts.filter((g) => isPaidFamily(g.status) && g.livemode);
   const testGifts = gifts.filter((g) => isPaidFamily(g.status) && !g.livemode).length;
 
+  // Settlements are keyed by gift so each currency report can measure the
+  // assumption against reality over exactly the gifts it has data for.
+  const settlementByGift = new Map<string, AnalyticsSettlementRow>();
+  for (const row of settlements) {
+    settlementByGift.set(row.gift_id, row);
+  }
+
   const currencyMap = new Map<SupportedCurrency, AnalyticsGiftRow[]>();
   for (const gift of paidLiveGifts) {
     const list = currencyMap.get(gift.currency) ?? [];
@@ -346,13 +413,51 @@ export function buildAnalyticsSnapshot(
         }
       }
 
+      // --- Measured cost, over settled gifts only ------------------------
+      let settledGiftCount = 0;
+      let assumedHandling = 0;
+      let actualStripeFees = 0;
+      let settledCommission = 0;
+      let lossMakingGiftCount = 0;
+      for (const gift of currencyGifts) {
+        const settled = settlementByGift.get(gift.id);
+        if (!settled) {
+          continue;
+        }
+        settledGiftCount += 1;
+        assumedHandling += settled.assumed_handling_amount;
+        actualStripeFees += settled.stripe_fee_amount;
+        settledCommission += settled.application_fee_amount;
+        if (settled.platform_margin_amount < 0) {
+          lossMakingGiftCount += 1;
+        }
+      }
+      const settlement: SettlementReport = {
+        settledGiftCount,
+        coveragePercent:
+          currencyGifts.length === 0
+            ? null
+            : Math.round((settledGiftCount / currencyGifts.length) * 100),
+        assumedHandling,
+        actualStripeFees,
+        commission: settledCommission,
+        netMargin: settledCommission - actualStripeFees,
+        lossMakingGiftCount,
+      };
+
       const toPoints = (
         buckets: Map<string, { count: number; giftAmount: number; commission: number }>,
       ) => [...buckets.entries()].map(([key, value]) => ({ key, ...value }));
 
+      const coveredCount = currencyGifts.filter((g) => g.costs_covered).length;
+
       return {
         currency,
         giftCount: currencyGifts.length,
+        costsCoveredPercent:
+          currencyGifts.length === 0
+            ? null
+            : Math.round((coveredCount / currencyGifts.length) * 100),
         grossGifts,
         commission,
         refundedTotal,
@@ -366,8 +471,20 @@ export function buildAnalyticsSnapshot(
           currencyGifts.map((g) => ({ t: giftTime(g), v: g.application_fee_amount })),
           now,
         ),
+        settlement,
       };
     });
+
+  // --- Standing platform cost ----------------------------------------------
+  const earningSince = now.getTime() - 90 * DAY_MS;
+  const earningUserIds = new Set(
+    paidLiveGifts
+      .filter((gift) => giftTime(gift) >= earningSince)
+      .map((gift) => gift.recipient_user_id),
+  );
+  const dormantAccounts = accounts.filter(
+    (account) => account.charges_enabled && !earningUserIds.has(account.user_id),
+  ).length;
 
   // --- Retention & churn ----------------------------------------------------
   const deactivated = profiles.filter((p) => p.deactivated_at !== null).length;
@@ -431,6 +548,7 @@ export function buildAnalyticsSnapshot(
       testGifts,
       deactivated,
       activeCreators30d: activeCreatorIds.size,
+      dormantAccounts,
       repeatSupporterRatePercent:
         identifiedSupporters > 0
           ? (repeatSupporters / identifiedSupporters) * 100
@@ -479,19 +597,23 @@ async function fetchAllRows<T>(table: string, columns: string): Promise<T[]> {
 export async function getAnalyticsSnapshot(
   now: Date = new Date(),
 ): Promise<AnalyticsSnapshot> {
-  const [profiles, accounts, gifts] = await Promise.all([
+  const [profiles, accounts, gifts, settlements] = await Promise.all([
     fetchAllRows<AnalyticsProfileRow>(
       "profiles",
       "role, created_at, deactivated_at",
     ),
     fetchAllRows<AnalyticsAccountRow>(
       "stripe_connected_accounts",
-      "details_submitted, charges_enabled, created_at",
+      "user_id, details_submitted, charges_enabled, created_at",
     ),
     fetchAllRows<AnalyticsGiftRow>(
       "gifts",
-      "created_at, paid_at, status, currency, gift_amount, application_fee_amount, amount_refunded, sender_user_id, sender_email, recipient_user_id, livemode",
+      "id, created_at, paid_at, status, currency, gift_amount, application_fee_amount, amount_refunded, costs_covered, sender_user_id, sender_email, recipient_user_id, livemode",
+    ),
+    fetchAllRows<AnalyticsSettlementRow>(
+      "gift_settlements",
+      "gift_id, currency, assumed_handling_amount, application_fee_amount, stripe_fee_amount, platform_margin_amount",
     ),
   ]);
-  return buildAnalyticsSnapshot({ profiles, accounts, gifts }, now);
+  return buildAnalyticsSnapshot({ profiles, accounts, gifts, settlements }, now);
 }

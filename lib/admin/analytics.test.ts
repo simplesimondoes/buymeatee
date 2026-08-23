@@ -6,14 +6,19 @@ import {
   isoWeekKey,
   utcDayKey,
   utcMonthKey,
+  type AnalyticsAccountRow,
   type AnalyticsGiftRow,
+  type AnalyticsSettlementRow,
   type AnalyticsSourceRows,
 } from "@/lib/admin/analytics";
 
 const NOW = new Date("2026-07-25T12:00:00.000Z");
 
+let giftSeq = 0;
+
 function gift(overrides: Partial<AnalyticsGiftRow>): AnalyticsGiftRow {
   return {
+    id: `gift-${++giftSeq}`,
     created_at: "2026-07-20T10:00:00.000Z",
     paid_at: "2026-07-20T10:00:00.000Z",
     status: "paid",
@@ -21,6 +26,7 @@ function gift(overrides: Partial<AnalyticsGiftRow>): AnalyticsGiftRow {
     gift_amount: 500,
     application_fee_amount: 85,
     amount_refunded: 0,
+    costs_covered: true,
     sender_user_id: null,
     sender_email: "supporter@example.com",
     recipient_user_id: "creator-1",
@@ -30,7 +36,41 @@ function gift(overrides: Partial<AnalyticsGiftRow>): AnalyticsGiftRow {
 }
 
 function emptyRows(): AnalyticsSourceRows {
-  return { profiles: [], accounts: [], gifts: [] };
+  return { profiles: [], accounts: [], gifts: [], settlements: [] };
+}
+
+let accountSeq = 0;
+
+/** A Connect account, chargeable by default. */
+function account(
+  overrides: Partial<AnalyticsAccountRow> = {},
+): AnalyticsAccountRow {
+  return {
+    user_id: `creator-${++accountSeq}`,
+    details_submitted: true,
+    charges_enabled: true,
+    created_at: "2026-07-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+/** A verified settlement for `giftRow`, defaulting to a healthy margin. */
+function settlement(
+  giftRow: AnalyticsGiftRow,
+  overrides: Partial<AnalyticsSettlementRow> = {},
+): AnalyticsSettlementRow {
+  const stripeFee = overrides.stripe_fee_amount ?? 34;
+  const applicationFee =
+    overrides.application_fee_amount ?? giftRow.application_fee_amount;
+  return {
+    gift_id: giftRow.id,
+    currency: giftRow.currency,
+    assumed_handling_amount: 34,
+    application_fee_amount: applicationFee,
+    stripe_fee_amount: stripeFee,
+    platform_margin_amount: applicationFee - stripeFee,
+    ...overrides,
+  };
 }
 
 describe("time bucketing", () => {
@@ -151,8 +191,8 @@ describe("buildAnalyticsSnapshot", () => {
       { role: "supporter", created_at: "2026-07-04T00:00:00.000Z", deactivated_at: null },
     ];
     rows.accounts = [
-      { details_submitted: true, charges_enabled: true, created_at: "2026-07-02T00:00:00.000Z" },
-      { details_submitted: true, charges_enabled: false, created_at: "2026-07-03T00:00:00.000Z" },
+      account({ charges_enabled: true, created_at: "2026-07-02T00:00:00.000Z" }),
+      account({ charges_enabled: false, created_at: "2026-07-03T00:00:00.000Z" }),
     ];
     const snapshot = buildAnalyticsSnapshot(rows, NOW);
     expect(snapshot.funnel).toEqual({
@@ -254,5 +294,174 @@ describe("buildAnalyticsSnapshot", () => {
     });
     const july = snapshot.churnMonthly.find((p) => p.key === "2026-07");
     expect(july?.deactivated).toBe(0);
+  });
+});
+
+describe("settlement reporting (actual vs assumed Stripe cost)", () => {
+  it("reports no coverage until a settlement exists", () => {
+    const a = gift({});
+    const snapshot = buildAnalyticsSnapshot(
+      { ...emptyRows(), gifts: [a] },
+      NOW,
+    );
+    const report = snapshot.currencies[0].settlement;
+    expect(report.settledGiftCount).toBe(0);
+    expect(report.coveragePercent).toBe(0);
+    expect(report.actualStripeFees).toBe(0);
+    expect(report.netMargin).toBe(0);
+  });
+
+  it("measures margin over settled gifts only, not all paid gifts", () => {
+    const settled = gift({ application_fee_amount: 59 });
+    const unsettled = gift({ application_fee_amount: 59 });
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        gifts: [settled, unsettled],
+        settlements: [settlement(settled, { stripe_fee_amount: 34 })],
+      },
+      NOW,
+    );
+    const report = snapshot.currencies[0].settlement;
+    expect(report.settledGiftCount).toBe(1);
+    expect(report.coveragePercent).toBe(50);
+    // Only the settled gift contributes — never the one without fee data.
+    expect(report.commission).toBe(59);
+    expect(report.actualStripeFees).toBe(34);
+    expect(report.netMargin).toBe(25);
+    // The all-gifts commission total stays independent of coverage.
+    expect(snapshot.currencies[0].commission).toBe(118);
+  });
+
+  it("surfaces a negative margin rather than clamping it at zero", () => {
+    // A gift whose real processing cost exceeded everything collected.
+    const a = gift({ application_fee_amount: 27 });
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        gifts: [a],
+        settlements: [settlement(a, { stripe_fee_amount: 38 })],
+      },
+      NOW,
+    );
+    const report = snapshot.currencies[0].settlement;
+    expect(report.netMargin).toBe(-11);
+    expect(report.lossMakingGiftCount).toBe(1);
+  });
+
+  it("compares the assumption against reality over the same gifts", () => {
+    const a = gift({ application_fee_amount: 59 });
+    const b = gift({ application_fee_amount: 59 });
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        gifts: [a, b],
+        settlements: [
+          settlement(a, { assumed_handling_amount: 34, stripe_fee_amount: 28 }),
+          settlement(b, { assumed_handling_amount: 34, stripe_fee_amount: 49 }),
+        ],
+      },
+      NOW,
+    );
+    const report = snapshot.currencies[0].settlement;
+    expect(report.coveragePercent).toBe(100);
+    expect(report.assumedHandling).toBe(68);
+    expect(report.actualStripeFees).toBe(77);
+    // Assumed less than actual => the blended rate is set too low.
+    expect(report.actualStripeFees).toBeGreaterThan(report.assumedHandling);
+    expect(report.lossMakingGiftCount).toBe(0);
+  });
+
+  it("ignores settlements for gifts outside the paid live set", () => {
+    const testModeGift = gift({ livemode: false });
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        gifts: [testModeGift],
+        settlements: [settlement(testModeGift)],
+      },
+      NOW,
+    );
+    // Test-mode gifts are excluded from currency reporting entirely.
+    expect(snapshot.currencies).toHaveLength(0);
+    expect(snapshot.totals.testGifts).toBe(1);
+  });
+});
+
+describe("cover-the-costs opt-in rate", () => {
+  it("reports the share of paid gifts where the supporter covered fees", () => {
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        gifts: [
+          gift({ costs_covered: true }),
+          gift({ costs_covered: true }),
+          gift({ costs_covered: true }),
+          gift({ costs_covered: false }),
+        ],
+      },
+      NOW,
+    );
+    expect(snapshot.currencies[0].costsCoveredPercent).toBe(75);
+  });
+
+  it("is null when there are no paid gifts in a currency", () => {
+    const snapshot = buildAnalyticsSnapshot(emptyRows(), NOW);
+    expect(snapshot.currencies).toHaveLength(0);
+  });
+});
+
+describe("dormant Connect accounts (standing platform cost)", () => {
+  it("counts chargeable accounts that earned nothing in 90 days", () => {
+    const earning = account({ user_id: "creator-earning" });
+    const idle = account({ user_id: "creator-idle" });
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        accounts: [earning, idle],
+        gifts: [gift({ recipient_user_id: "creator-earning" })],
+      },
+      NOW,
+    );
+    expect(snapshot.totals.dormantAccounts).toBe(1);
+  });
+
+  it("ignores accounts that cannot charge yet — they are not billable", () => {
+    const snapshot = buildAnalyticsSnapshot(
+      { ...emptyRows(), accounts: [account({ charges_enabled: false })] },
+      NOW,
+    );
+    expect(snapshot.totals.dormantAccounts).toBe(0);
+  });
+
+  it("counts an account whose only gift is older than 90 days", () => {
+    const stale = account({ user_id: "creator-stale" });
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        accounts: [stale],
+        gifts: [
+          gift({
+            recipient_user_id: "creator-stale",
+            paid_at: "2026-01-01T00:00:00.000Z",
+            created_at: "2026-01-01T00:00:00.000Z",
+          }),
+        ],
+      },
+      NOW,
+    );
+    expect(snapshot.totals.dormantAccounts).toBe(1);
+  });
+
+  it("does not credit a test-mode gift as earning", () => {
+    const snapshot = buildAnalyticsSnapshot(
+      {
+        ...emptyRows(),
+        accounts: [account({ user_id: "creator-test" })],
+        gifts: [gift({ recipient_user_id: "creator-test", livemode: false })],
+      },
+      NOW,
+    );
+    expect(snapshot.totals.dormantAccounts).toBe(1);
   });
 });

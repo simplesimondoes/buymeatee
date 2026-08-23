@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { enMessages } from "@/i18n/en";
+import { enMessages } from "@/i18n/en-gb";
 import {
   audiences,
   audienceSlugs,

@@ -76,7 +76,7 @@ describe("blog content", () => {
 
   it("formats dates in British English by default", () => {
     expect(formatArticleDate("2026-07-11")).toBe("11 July 2026");
-    expect(formatArticleDate("2026-07-11", "en")).toBe("11 July 2026");
+    expect(formatArticleDate("2026-07-11", "en-gb")).toBe("11 July 2026");
   });
 
   it("formats dates in the requested locale", () => {
