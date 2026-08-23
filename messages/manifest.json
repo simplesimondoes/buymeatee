@@ -1,4 +1,5 @@
 {
-  "$comment": "Locales listed as complete must have full key parity with en (missing keys are errors, not warnings). Locales not listed are still under translation.",
-  "complete": ["en", "de", "fr", "es", "it", "ja", "ko", "pt"]
+  "$comment": "complete: full key parity with the source catalog required (missing keys are errors). partial: intentional override locales that inherit everything they do not restate — missing keys are expected, not reported. Locales in neither list are still under translation (missing keys warn).",
+  "complete": ["de", "fr", "es", "it", "ja", "ko", "pt"],
+  "partial": ["en-us"]
 }

@@ -22,6 +22,7 @@ import {
 import { syncConnectedAccount } from "@/lib/payments/connect";
 import { recordGiftEvent } from "@/lib/payments/gifts";
 import { logPaymentEvent } from "@/lib/payments/log";
+import { recordGiftSettlement } from "@/lib/payments/settlements";
 import {
   PAID_FAMILY_STATUSES,
   type ConnectedAccountRow,
@@ -236,6 +237,18 @@ export async function markGiftPaidVerified(
   });
 
   if (transitioned) {
+    // Record what Stripe actually charged, so the blended fee assumption in
+    // lib/payments/config.ts can be validated against measured data rather
+    // than trusted. Pure bookkeeping: it must never fail a payment, and a
+    // charge that has not settled yet is backfilled by reconciliation.
+    try {
+      await recordGiftSettlement(gift, charge);
+    } catch (error) {
+      logPaymentEvent("error", "settlement.capture_failed", {
+        gift_id: gift.id,
+        reason: error instanceof Error ? error.message : "unknown",
+      });
+    }
     await enqueueGiftReceivedNotification(gift);
     // Goal progress is credited HERE and only here — behind the
     // exactly-once paid transition, so webhook replays can't double-count.
@@ -311,7 +324,9 @@ async function retrievePaymentIntentWithCharge(
 ): Promise<Stripe.PaymentIntent> {
   const stripe = getStripeClient();
   return stripe.paymentIntents.retrieve(paymentIntentId, {
-    expand: ["latest_charge"],
+    // balance_transaction carries Stripe's real fee for this charge, which is
+    // what lib/payments/settlements.ts measures the fee model against.
+    expand: ["latest_charge.balance_transaction"],
   });
 }
 

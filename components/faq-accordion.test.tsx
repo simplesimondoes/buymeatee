@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { FaqAccordion } from "@/components/faq-accordion";
 import { homepageFaqs } from "@/lib/content/faqs";
-import faqMessages from "@/messages/en/faq.json";
+import faqMessages from "@/messages/en-gb/faq.json";
 
 function resolve(key: string): string {
   const value = key

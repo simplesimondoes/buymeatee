@@ -33,6 +33,11 @@
       "messageFor": "Message pour {name}",
       "anonymous": "Garder mon nom privé — afficher ce Tee comme venant d'« Anonyme »."
     },
+    "coverCosts": {
+      "label": "Prendre en charge les frais de traitement",
+      "covered": "{name} reçoit l'intégralité des {amount}.",
+      "declined": "Vous payez moins, mais les frais sont déduits du versement à {name} : {name} reçoit {amount}."
+    },
     "breakdown": {
       "label": "Détail du paiement",
       "yourTee": "Ton Tee",

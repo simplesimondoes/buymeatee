@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import content from "@/messages/en/content.json";
+import content from "@/messages/en-gb/content.json";
 import {
   exampleGoalItems,
   exampleGoals,
@@ -22,7 +22,7 @@ import {
 /**
  * The key-based items and the deprecated English-string exports must stay in
  * lockstep until consumers finish migrating: every referenced key resolves in
- * messages/en/content.json to exactly the string the old export carries.
+ * messages/en-gb/content.json to exactly the string the old export carries.
  */
 
 function resolve(key: string): string {

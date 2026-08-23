@@ -33,6 +33,11 @@
       "messageFor": "{name}님에게 보내는 메시지",
       "anonymous": "이름은 비공개로 — 이 티를 “익명”의 선물로 표시할게요."
     },
+    "coverCosts": {
+      "label": "결제 처리 비용 부담하기",
+      "covered": "{name}님이 {amount} 전액을 받습니다.",
+      "declined": "결제액은 줄지만 비용이 {name}님의 정산액에서 차감되어 {amount}을 받게 됩니다."
+    },
     "breakdown": {
       "label": "결제 내역",
       "yourTee": "내 티",

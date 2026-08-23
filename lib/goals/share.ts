@@ -4,7 +4,7 @@ import { goalProgressPercent } from "@/lib/goals/types";
  * Milestone detection and share-copy selection for creator-initiated sharing.
  *
  * Framework-free and pure so it can be unit-tested and used from both server
- * and client code. The English copy itself lives in messages/en/gifts.json
+ * and client code. The English copy itself lives in messages/en-gb/gifts.json
  * under `share.*` (ADR-019) — this module only decides WHICH message applies
  * and with which honest params. Every message is first-person — the creator
  * posts it from their own account — and uses only real progress: the same

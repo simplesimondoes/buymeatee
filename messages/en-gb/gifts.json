@@ -33,6 +33,11 @@
       "messageFor": "Message for {name}",
       "anonymous": "Keep my name private — show this Tee as from “Anonymous”."
     },
+    "coverCosts": {
+      "label": "Cover the processing costs",
+      "covered": "{name} receives the full {amount}.",
+      "declined": "You pay less, but the costs come out of {name}'s payout — they receive {amount}."
+    },
     "breakdown": {
       "label": "Payment breakdown",
       "yourTee": "Your Tee",

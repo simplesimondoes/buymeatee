@@ -22,7 +22,7 @@ function record(value: number): Record<SupportedCurrency, number> {
 const feeConfig: FeeConfig = {
   feeModelVersion: "test",
   platformFeeBps: 500,
-  paymentFeeBps: 150,
+  paymentFeeBps: record(150),
   paymentFeeFixed: record(20),
   minimumGift: record(100),
   maximumGift: record(50_000),
@@ -36,13 +36,17 @@ const goal = {
   target: 100_000,
 };
 
-function renderComposer(extra?: React.ReactNode) {
+function renderComposer(
+  extra?: React.ReactNode,
+  { coverCostsDefault = true }: { coverCostsDefault?: boolean } = {},
+) {
   return renderWithIntl(
     <SupportTargetProvider>
       <GiftComposer
         recipientUsername="james"
         recipientName="James"
         currency="gbp"
+        coverCostsDefault={coverCostsDefault}
         presetAmounts={[300, 500, 1000, 2500]}
         feeConfig={feeConfig}
         goals={[goal]}
@@ -127,5 +131,88 @@ describe("GiftComposer target scoping", () => {
       screen.getByRole("button", { name: /choose a different amount/i }),
     );
     expect(screen.getByText("Choose your Tee")).toBeInTheDocument();
+  });
+});
+
+describe("cover-the-processing-costs choice (ADR-027)", () => {
+  function toggle() {
+    return screen.getByRole("checkbox", { name: /cover the processing costs/i });
+  }
+
+  /**
+   * The charged total, read out of the breakdown. Asserted relationally rather
+   * than as literal pennies — the exact arithmetic is pinned against the live
+   * config in lib/payments/fees.test.ts, so hard-coding it here would only
+   * couple these tests to the fixture's fee rates.
+   */
+  function totalMinor(): number {
+    const dt = screen.getByText("Total");
+    const text = dt.parentElement?.querySelector("dd")?.textContent ?? "";
+    return Number.parseInt(text.replace(/\D/g, ""), 10);
+  }
+
+  it("is offered, ticked by default, and keeps the recipient whole", () => {
+    renderComposer();
+    expect(toggle()).toBeChecked();
+    expect(screen.getByText(/James receives the full/)).toBeInTheDocument();
+    // Fees on top: the supporter pays more than the £5.00 preset they chose.
+    expect(totalMinor()).toBeGreaterThan(500);
+  });
+
+  it("respects a server-side default of off", () => {
+    renderComposer(undefined, { coverCostsDefault: false });
+    expect(toggle()).not.toBeChecked();
+    expect(
+      screen.getByText(/the costs come out of James's payout/),
+    ).toBeInTheDocument();
+  });
+
+  it("moves the cost to the recipient when unticked, capped at what the supporter chose", () => {
+    renderComposer();
+    const covered = totalMinor();
+    fireEvent.click(toggle());
+    expect(toggle()).not.toBeChecked();
+    const declined = totalMinor();
+    // The supporter pays no more than the £5.00 preset...
+    expect(declined).toBeLessThanOrEqual(500);
+    expect(declined).toBeLessThan(covered);
+    // ...and where the cost landed is stated plainly, not hidden.
+    expect(
+      screen.getByText(/the costs come out of James's payout/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/receives the full/)).not.toBeInTheDocument();
+  });
+
+  it("is reversible", () => {
+    renderComposer();
+    const covered = totalMinor();
+    fireEvent.click(toggle());
+    fireEvent.click(toggle());
+    expect(toggle()).toBeChecked();
+    expect(totalMinor()).toBe(covered);
+  });
+});
+
+describe("wish-list funding never offers the choice (ADR-018)", () => {
+  it("hides the toggle and keeps the item price intact", () => {
+    renderComposer(<FundWishlistButton />);
+    fireEvent.click(screen.getByRole("button", { name: "set-wishlist" }));
+    // An item is funded outright: the recipient must receive the full price,
+    // so declining is not on offer at all.
+    expect(
+      screen.queryByRole("checkbox", { name: /cover the processing costs/i }),
+    ).not.toBeInTheDocument();
+    // The recipient still receives the item's exact price.
+    const dt = screen.getByText("Your Tee");
+    const shown = dt.parentElement?.querySelector("dd")?.textContent ?? "";
+    expect(Number.parseInt(shown.replace(/\D/g, ""), 10)).toBe(40_000);
+  });
+
+  it("still hides it when the server default is off", () => {
+    renderComposer(<FundWishlistButton />, { coverCostsDefault: false });
+    fireEvent.click(screen.getByRole("button", { name: "set-wishlist" }));
+    expect(
+      screen.queryByRole("checkbox", { name: /cover the processing costs/i }),
+    ).not.toBeInTheDocument();
   });
 });

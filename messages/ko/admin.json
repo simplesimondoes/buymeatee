@@ -196,7 +196,9 @@
       "activeCreators": "응원받은 크리에이터, 최근 30일",
       "repeatRate": "재응원 서포터 비율",
       "repeatRateHint": "확인된 서포터 {total}명 중 두 번 이상 응원한 비율",
-      "deactivated": "비활성화된 계정"
+      "deactivated": "비활성화된 계정",
+      "dormantAccounts": "휴면 정산 계정",
+      "dormantAccountsHint": "결제는 가능하지만 90일간 수익이 없습니다. 그래도 Stripe는 계정당 월 요금을 청구합니다."
     },
     "periods": {
       "vsPrev7": "직전 7일 대비"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "선물 금액",
       "commissionGrowthLabel": "수수료 수익"
     },
+    "margin": {
+      "heading": "검증된 카드 비용",
+      "empty": "검증된 수수료 데이터가 아직 없습니다. 결제된 티가 정산되면 실제 Stripe 비용이 여기에 표시됩니다(이전 건은 대조 작업으로 보완됩니다).",
+      "assumed": "예상 처리 수수료",
+      "actual": "실제 Stripe 수수료",
+      "netMargin": "순마진",
+      "coverage": "측정 범위",
+      "coverageValue": "티 {total}건 중 {settled}건({percent}%)",
+      "overCollected": "예상보다 더 걷은 금액:",
+      "underCollected": "예상보다 덜 걷은 금액:",
+      "onTarget": "예상과 정확히 일치합니다.",
+      "lossMaking": "{count, plural, other {티 #건은 Stripe 수수료가 수익을 초과했습니다.}}",
+      "optIn": "비용을 부담한 서포터:"
+    },
     "churn": {
       "heading": "유지와 이탈",
       "description": "이탈은 계정 비활성화를 셉니다. 현재 플랫폼이 기록하는 유일한 이탈 신호예요(해지할 구독이 없기 때문). 휴면 기준 이탈률은 의미 있는 수치가 되려면 더 긴 기록이 필요합니다.",
@@ -268,6 +284,25 @@
         "deactivated": "비활성화",
         "activeAtStart": "월초 활성 계정",
         "rate": "이탈률"
+      }
+    },
+    "platformCosts": {
+      "heading": "플랫폼 비용",
+      "intro": "개별 티에 귀속되지 않는 비용을 Stripe 원장에서 실시간으로 읽어옵니다. 계정당 Connect 요금, 환전, 정산, 분쟁 비용입니다. 선물당 수수료율로는 결코 회수할 수 없는 항목이며, 거래량이 적을 때 잔액을 마이너스로 만드는 주된 원인입니다.",
+      "unavailable": "Stripe가 설정되지 않아 플랫폼 비용을 아직 읽을 수 없습니다.",
+      "empty": "이 기간에 선물 외 비용이 없습니다.",
+      "window": "최근 {days}일, Stripe 원장 기준.",
+      "total": "선물 외 순비용",
+      "truncated": "조회가 페이지 한도에 도달했으므로 이 수치는 최소값이며 총액이 아닙니다. 전체 내용은 Stripe 내보내기에서 확인하세요.",
+      "lineCount": "{count, plural, other {#건}}",
+      "lines": {
+        "connectAccountBilling": "Connect 활성 계정 요금",
+        "connectVolumeBilling": "Connect 거래량 요금",
+        "payoutFees": "정산 수수료",
+        "currencyConversion": "환전",
+        "multicurrencySettlement": "다중 통화 정산",
+        "disputes": "분쟁",
+        "otherStripeFees": "기타 Stripe 수수료"
       }
     }
   },

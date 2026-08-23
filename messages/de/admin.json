@@ -196,7 +196,9 @@
       "activeCreators": "Unterstützte Creator, letzte 30 Tage",
       "repeatRate": "Quote wiederkehrender Unterstützer:innen",
       "repeatRateHint": "Anteil der {total} identifizierten Unterstützer:innen, die mehr als einmal unterstützt haben",
-      "deactivated": "Deaktivierte Konten"
+      "deactivated": "Deaktivierte Konten",
+      "dormantAccounts": "Inaktive Auszahlungskonten",
+      "dormantAccountsHint": "Zahlungsbereit, aber seit 90 Tagen ohne Einnahmen – Stripe berechnet trotzdem eine monatliche Gebühr pro Konto."
     },
     "periods": {
       "vsPrev7": "ggü. den 7 Tagen davor"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "Geschenkvolumen",
       "commissionGrowthLabel": "Provision"
     },
+    "margin": {
+      "heading": "Geprüfte Kartenkosten",
+      "empty": "Noch keine geprüften Gebührendaten. Die tatsächlichen Stripe-Kosten erscheinen hier, sobald ein bezahlter Tee abgerechnet ist – der Abgleich ergänzt ältere nachträglich.",
+      "assumed": "Angenommene Abwicklung",
+      "actual": "Tatsächliche Stripe-Gebühren",
+      "netMargin": "Nettomarge",
+      "coverage": "Gemessen",
+      "coverageValue": "{settled} von {total} Tees ({percent} %)",
+      "overCollected": "Über der Annahme erhoben um",
+      "underCollected": "Unter der Annahme erhoben um",
+      "onTarget": "Genau wie angenommen.",
+      "lossMaking": "{count, plural, one {# Tee hat mehr Stripe-Gebühren gekostet als eingebracht.} other {# Tees haben mehr Stripe-Gebühren gekostet als eingebracht.}}",
+      "optIn": "Unterstützer, die Kosten übernehmen:"
+    },
     "churn": {
       "heading": "Bindung & Abwanderung",
       "description": "Abwanderung zählt Kontodeaktivierungen — das einzige Austrittssignal, das die Plattform heute erfasst (es gibt keine Abos zu kündigen). Inaktivitätsbasierte Abwanderung braucht mehr Historie, um aussagekräftig zu sein.",
@@ -268,6 +284,25 @@
         "deactivated": "Deaktiviert",
         "activeAtStart": "Aktiv zu Monatsbeginn",
         "rate": "Abwanderungsquote"
+      }
+    },
+    "platformCosts": {
+      "heading": "Plattformkosten",
+      "intro": "Kosten, die zu keinem einzelnen Tee gehören, live aus dem Stripe-Hauptbuch: Connect-Gebühren pro Konto, Währungsumrechnung, Auszahlungen und Rückbuchungen. Genau diese lassen sich über einen Prozentsatz pro Geschenk nie zurückholen – und bei geringem Volumen sind sie meist der Grund für ein negatives Saldo.",
+      "unavailable": "Stripe ist nicht konfiguriert, daher können die Plattformkosten noch nicht gelesen werden.",
+      "empty": "Keine geschenkunabhängigen Kosten in diesem Zeitraum.",
+      "window": "Letzte {days} Tage, aus dem Stripe-Hauptbuch.",
+      "total": "Netto-Kosten ohne Geschenke",
+      "truncated": "Die Abfrage hat ihr Seitenlimit erreicht; diese Zahlen sind eine Untergrenze, keine Gesamtsumme. Das vollständige Bild liefert der Stripe-Export.",
+      "lineCount": "{count, plural, one {# Position} other {# Positionen}}",
+      "lines": {
+        "connectAccountBilling": "Connect-Gebühr je aktives Konto",
+        "connectVolumeBilling": "Connect-Volumengebühr",
+        "payoutFees": "Auszahlungsgebühren",
+        "currencyConversion": "Währungsumrechnung",
+        "multicurrencySettlement": "Mehrwährungs-Abwicklung",
+        "disputes": "Rückbuchungen",
+        "otherStripeFees": "Sonstige Stripe-Gebühren"
       }
     }
   },

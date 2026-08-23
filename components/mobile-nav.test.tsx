@@ -9,7 +9,7 @@ import { MobileNav } from "@/components/mobile-nav";
 // provider under jsdom — mock the raw next/navigation hooks it relies on.
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
-  usePathname: () => "/en",
+  usePathname: () => "/en-gb",
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),

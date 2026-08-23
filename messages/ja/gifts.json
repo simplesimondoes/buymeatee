@@ -33,6 +33,11 @@
       "messageFor": "{name}さんへのメッセージ",
       "anonymous": "名前を非公開にする — このティーを「匿名」として表示します。"
     },
+    "coverCosts": {
+      "label": "決済手数料を負担する",
+      "covered": "{name}さんは{amount}を全額受け取ります。",
+      "declined": "支払額は少なくなりますが、手数料は{name}さんの受取額から差し引かれ、受取額は{amount}になります。"
+    },
     "breakdown": {
       "label": "お支払いの内訳",
       "yourTee": "あなたのティー",

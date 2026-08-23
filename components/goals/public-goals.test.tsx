@@ -52,7 +52,7 @@ describe("PublicGoals", () => {
     );
     expect(
       screen.getByRole("link", { name: /add your first goal/i }),
-    ).toHaveAttribute("href", "/en/dashboard/goals");
+    ).toHaveAttribute("href", "/en-gb/dashboard/goals");
   });
 
   it("is honest about a zero-raised goal — no fake progress", () => {

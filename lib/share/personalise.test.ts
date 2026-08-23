@@ -24,7 +24,7 @@ describe("personaliseShareCopy", () => {
     vi.stubEnv("OPENAI_API_KEY", "");
     const result = await personaliseShareCopy({
       kind: "update",
-      locale: "en",
+      locale: "en-gb",
       context: { title: "Broke 80" },
     });
     expect(result).toBeNull();

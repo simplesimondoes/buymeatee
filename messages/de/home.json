@@ -81,8 +81,8 @@
         "body": "BuyMeATee behält eine Plattformgebühr von {platformPercent}, plus Zahlungsabwicklung von {paymentPercent} und eine kleine feste Bearbeitungsgebühr."
       },
       "onTop": {
-        "title": "Creator erhalten das volle Geschenk",
-        "body": "Gebühren kommen bei jedem Beitrag obendrauf und werden nicht abgezogen — und Unterstützer:innen sehen den genauen Gesamtbetrag, bevor sie bestätigen."
+        "title": "Standardmäßig Gebühren obendrauf",
+        "body": "Die Gebühren werden obendrauf gerechnet, sodass der Golfer den vollen Beitrag erhält. Unterstützer können sich dagegen entscheiden – und wir zeigen immer den genauen Gesamtbetrag und den Betrag für den Golfer, bevor jemand bestätigt."
       }
     },
     "cta": "Mehr zu Zahlungen und Gebühren"

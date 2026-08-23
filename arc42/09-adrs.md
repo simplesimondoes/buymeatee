@@ -461,3 +461,125 @@ A separate `journey_posts` table alongside `creator_updates` — rejected: two p
 
 ### Consequences
 The profile becomes a returnable, social surface without ever overstating reality: progress, milestones, supporters and amounts remain webhook-verified (ADR-011), auto-drafts are always human-reviewed before publishing, and counters can't be inflated by clients. Deferred to later Phase 2 slices (same honesty/i18n/RLS guarantees): profile analytics + `profile_views`/traffic sources, the visual Journey timeline, reputation indicators, recurring-support tables + Stripe subscriptions, in-app notifications, Journey-everywhere on home/discover, and per-post OG images. Multi-image gallery upload exists (table + `/media` route + feed rendering) but is not yet surfaced in the dashboard editor.
+
+## ADR-026: Measured settlement costs, a £5 floor, and indexable creator pages
+
+> Note: ADR-024 remains reserved by the Printful merch workstream.
+
+### Status
+Accepted (built, staged — not released). Migration `20260823120000_gift_settlements.sql` not yet applied to any environment.
+
+### Context
+Three problems surfaced together after the first live Tees.
+
+**The fee model could not be checked.** `calculateFees()` (ADR-009) grosses card costs up correctly, but its 1.5% assumption was Stripe's *UK-domestic-consumer-card* rate — the cheapest case. Commercial, EEA and international cards, plus currency conversion, cost materially more, so cross-border gifts under-collected. Worse, nothing recorded the real cost: `gifts.payment_handling_amount` is only ever what we *expected*, so the assumption could be neither validated nor tuned. The founder could see a Stripe balance moving the wrong way with no way to attribute it.
+
+**Small gifts were uneconomic.** The £1 minimum sat below the lowest preset (£3). At £1 the supporter paid £1.27 — a 27% uplift that reads as predatory — and the platform kept about 5p, less than the cost of a later refund or dispute.
+
+**Creator pages were invisible.** ADR-016 set `/t/<username>` to `noindex` so profiles stayed out of search while social unfurls kept working. Post-launch that is the platform's largest growth ceiling: every visit must originate from the creator's own sharing, and the entire organic long tail ("golfer raising money for Q-School") is unreachable. Creator acquisition, not onboarding conversion, is the observed bottleneck.
+
+### Decision
+**Measure the real cost.** New service-role-only table `gift_settlements` records, per gift, what the model assumed (`assumed_handling_amount`, `application_fee_amount`) against what Stripe actually took (`stripe_fee_amount`, `stripe_net_amount`, `stripe_balance_transaction_id`), with `platform_margin_amount` as a stored generated column. Written by `lib/payments/settlements.ts` from the verified webhook path only — `retrievePaymentIntentWithCharge()` now expands `latest_charge.balance_transaction`, so the fee arrives with the charge rather than costing an extra API call. Capture is idempotent (unique on `gift_id`; a unique violation is "already recorded", so the first capture wins and history is never rewritten) and strictly best-effort: settlement is bookkeeping and must never fail a payment. A charge settled in a different currency from the gift is **flagged and skipped**, never recorded — its fee is not denominated in the gift's currency, so a margin computed from it would be fiction. `backfillGiftSettlements()` in reconciliation covers gifts paid before this existed and charges that had not settled when the webhook ran.
+
+Deliberately **not** columns on `gifts`: that table carries a "Recipients can view gifts sent to them" RLS policy, so fee columns there would publish the platform's per-transaction margin to every creator. Settlement data is platform-internal and gets its own table with no client grants at all.
+
+`/admin/analytics` gains a per-currency `MarginPanel` (assumed vs actual vs net margin) that always states its coverage — what share of paid gifts it could measure — and says so plainly when there is no data, rather than implying a healthy margin from an empty set (ADR-007).
+
+**Reprice.** Minimum gift 100 → 500 minor units (krona ×10); presets shift to 500/1000/2500/5000 so none sits below the floor (pinned by a test). `STRIPE_PAYMENT_FEE_PERCENT` default 1.5 → 2.5, documented as an explicitly **blended** figure across card types — not any single Stripe rate. Domestic payments therefore over-collect slightly and cross-border ones under-collect; the surplus absorbs refund and dispute costs, which are never passed to the supporter or the creator. `FEE_MODEL_VERSION` → `2026-08-v2`. Fees stay **added on top** so the creator still receives the whole gift.
+
+**Index creator pages.** `/t/<username>` returns `index: true` with a self-canonical and the full hreflang set, and qualifying pages enter the sitemap. Two gates remain: a deactivated profile stays `noindex` (unchanged), and a page with neither an active goal nor a bio/about stays `noindex, follow` — indexing empty stubs is thin content that would drag the domain down and earns the creator nothing. The sitemap's creator entries are deliberately more conservative than the page gate (a creator qualifying only through long-form `about` is omitted) because a sitemap must never advertise a `noindex` URL; it reads through the RLS-backed anon client and yields nothing on any failure.
+
+### Alternatives considered
+**Columns on `gifts`** — rejected on the RLS grounds above; column-level revokes are easy to get wrong and invisible in review. **Raising the platform fee instead of the floor** — rejected: it makes the platform less attractive while still earning pennies on small gifts; the fixed component, not the percentage, is what breaks sub-£5 payments. **Deducting fees from the creator's payout** — rejected: a £5 gift would arrive as £4.46, a ~11% haircut on a product advertising 5%, and creator acquisition is the current bottleneck; the supporter-side uplift is the cheaper place to carry it. **Passing through Stripe's exact fee** — impossible: the real rate depends on card type and country, which are unknowable before authorisation. **Switching to direct charges** so the connected account bears Stripe's fee — rejected: it moves merchant-of-record and requires full `card_payments` onboarding, a large change to solve a measurement problem. **Keeping `noindex` and relying on `/discover`** — rejected: Discover is still mostly Preview content, so it is not yet a discovery channel. **Indexing every creator page** — rejected as thin content.
+
+### Consequences
+The fee assumption becomes an empirical question with an answer on a dashboard: raise `STRIPE_PAYMENT_FEE_PERCENT`, bump `FEE_MODEL_VERSION`, watch the margin panel. Negative margins are surfaced, never clamped, because that is the signal worth having. Costs **not** attributable to a gift — Stripe's per-connected-account monthly fees, dispute fees, payout fees — remain outside this model by construction; at low volume those are the likeliest cause of a negative platform balance and must be read from Stripe's balance-transaction export, so a per-gift margin panel alone should not be mistaken for platform profitability. Existing wish-list items priced under the new minimum become unfundable until repriced (`calculateFees()` already gates them, returning `price_unfundable`). Creator pages entering the index makes profile content a public, search-visible surface: creator-authored copy is now SEO-relevant, and the sitemap gains one entry per qualifying creator per locale (8 × creators), which will need paging well before the 50,000-URL limit.
+
+## ADR-027: Cover-the-costs choice — the recipient absorbs a decline, never the platform
+
+### Status
+Accepted (built, staged — not released). Migration `20260823140000_gift_costs_covered.sql` not yet applied to any environment.
+
+### Context
+ADR-009 adds fees on top of the gift, so a £5 Tee charges the supporter £5.59 and the creator receives all £5. That protects the "you receive 100%" promise, but the odd-looking total is friction at exactly the moment a supporter decides. The standard remedy is a "cover the processing costs" choice — which immediately raises the real question: **when a supporter declines, who pays?**
+
+There are only three candidates, and the platform is not one of them. At the current defaults a declined £5 leaves Stripe taking about 33p; if the platform absorbed it the charge would settle between 8p and 33p in the red, turning positive only above roughly £8. That is precisely the negative-margin failure ADR-026 was written to detect, reintroduced deliberately and on the small gifts that dominate early volume. Waiving the platform's own 5% instead is solvent but earns exactly nothing on declined gifts, making revenue a function of supporter checkbox behaviour.
+
+### Decision
+The **recipient** absorbs a decline, matching Buy Me a Coffee, Patreon and Ko-fi. The supporter pays exactly the amount they chose; the platform fee and card processing come out of the destination transfer. At the defaults a declined £5.00 gives the golfer £4.45 (89.0%) and the platform £0.22; the share improves with size (92.1% at £25) because the fixed 20p is what bites.
+
+Implemented as a second mode on the existing pure fee module: `calculateFeesForTotal()` binary-searches `breakdownFor()` for the largest gift a chosen total can carry, rather than inverting the formula. One audited arithmetic path serves both modes, so `total = gift + platformFee + handling` holds exactly (the `gifts` CHECK constraints depend on it) and the modes cannot drift apart through rounding. `gift_amount` keeps meaning "what the recipient receives" in both modes — declining **lowers the gift**, it does not raise the total — so goal progress credits the net amount (a declined £5 moves a goal £4.45; crediting the gross would invent money nobody received, breaking ADR-011).
+
+`gifts.costs_covered` records the choice, defaulting true so the existing fees-on-top rows backfill honestly. Only the supporter's *choice* crosses the trust boundary; every amount is recalculated server-side, and an absent or malformed `coverCosts` reads as **true** — the recipient-favouring interpretation, so a truncated payload can never quietly cut a payout.
+
+**Wish-list items never offer the choice.** They are funded outright (ADR-018), so the item's full price must arrive or the creator cannot buy the thing. Enforced three times: hidden in the composer, forced in `createGiftCheckout()`, and backed by a `gifts_wishlist_requires_covered_costs` constraint.
+
+The default state is `GIFT_COVER_COSTS_DEFAULT` (ticked unless set to `false`) rather than hard-coded, because a pre-selected option that increases the amount charged is legally sensitive in the EU and this site serves four EU languages — logged in `docs/payments-legal-review.md` rather than decided here. Per-currency opt-in rate joins the margin panel on `/admin/analytics`, deliberately adjacent: a falling opt-in rate explains a falling *creator payout*, not a falling platform margin.
+
+### Alternatives considered
+**Platform absorbs the decline** — rejected: loss-making below ~£8, reintroducing the ADR-026 defect. **Platform waives its 5% on declines** — rejected: solvent but earns nothing, making revenue depend on opt-in rate at a stage with almost no volume. **No toggle at all** — a real option, and the honest cost of this ADR is that "you receive 100%" becomes "100% when your supporter covers the costs"; accepted because supporters are less rate-sensitive about a one-off than creators are about their payout, and pre-ticking means most gifts should still arrive whole. **Inverting the fee formula algebraically** — rejected: a second arithmetic path to audit, with rounding that could disagree with the first and violate the table's CHECK constraints. **Offering the choice on wish-list items with part-funding** — deferred; chip-in funding is already an ADR-018 follow-up.
+
+### Consequences
+Supporters see a cleaner total when they decline, and where the cost landed is stated plainly in the composer before submission rather than discovered later. Creator payouts become variable per gift, which is the price of this decision: the creator-facing promise must now be worded conditionally everywhere it appears, and `/admin/analytics` must be read as two numbers, not one. A declined gift moves its goal by less than the supporter's chosen figure — correct, but the thanks page and receipt wording must not imply otherwise. Wish-list economics are unchanged. The EU default remains an open legal question that must be closed before release.
+
+## ADR-028: Split English into en-gb and en-us
+
+### Status
+Accepted (built, staged — not released). Migration `20260823160000_english_locale_split.sql` not yet applied to any environment.
+
+### Context
+ADR-019 shipped a single `en` locale mapped to `en-GB` for all Intl formatting. That is not a neutral default — it is a British product served to every English speaker. A US supporter was shown **`US$10.00`** for their own currency and "4 March 2026" for a date, and read "programme", "colour", "travelling" and "towards" throughout. Every preview creator was British (Manchester, St Andrews, Portmarnock, Gleneagles, Leeds, Ayrshire, Surrey, Bristol, Anglesey, Edinburgh, Kent, Fife) and example goals referenced Scotland links trips and the R&A's Amateur Championship.
+
+Commissioned research on US golf (August 2026) put numbers to what that costs: 48.1 million American participants in 2025, the largest on-course cohort now 18–34, women 28% of players and up 46% since 2019. The US is the largest market BuyMeATee nominally supports (`US`/`usd` have been in `lib/payments/countries.ts` from the start) and the least served in everything a visitor actually sees.
+
+### Decision
+Retire the bare `en` locale in favour of two regional variants. `en-gb` is the **source catalog**: it holds the full key set, drives the typed message keys, and is the fallback every other locale merges over. `en-us` is a **partial override** — it restates only what differs and inherits the rest through the deep-merge that ADR-019 already built.
+
+That partial model is the crux. Promoting `en-us` to a full catalog would duplicate ~1,800 identical strings and require hand-synchronising them forever; as an override it is 96 entries. `messages/manifest.json` gains a `partial` list so the parity checker stops reporting intentional inheritance as missing keys, while still enforcing extra keys, empty values, ICU argument agreement and duplicate detection. A test pins `en-us` as partial precisely so nobody later "fixes" it into `complete`.
+
+Locale codes are **lowercase** (`en-gb`, `en-us`) because they appear directly in URLs, which are case-sensitive; `intlLocale` carries the properly-cased BCP-47 tag for Intl, and hreflang is case-insensitive so the lowercase value is valid there too.
+
+`/en/*` **301s to `/en-gb/*`** (Next emits 308, the method-preserving equivalent). The redirect is deliberately not geo-varied: every previously published URL was indexed with British content, and a redirect whose target changed by visitor location would fragment the canonical for URLs search engines have already crawled. Region routing for new visitors is hreflang plus the existing NEXT_LOCALE/Accept-Language detection. x-default points at `en-gb`.
+
+`gifts.locale` and `profiles.preferred_locale` carry CHECK allowlists that must be *replaced* rather than extended, since `en` is no longer renderable. The migration drops the old constraint, maps existing `'en'` rows to `'en-gb'` — historically accurate, since `en` did mean British English — then adds the new constraint. Stripe Checkout has no `en-US` locale, so `en-us` maps to its generic `"en"`, which *is* American English; that is a correct target, not a fallback.
+
+Beyond spelling, `en-us` relocates all twelve preview creators (Austin, Scottsdale, Jacksonville, Pinehurst, Detroit, Monterey, Charlotte, Dallas, Bandon, Chicago, Phoenix, Savannah) and re-frames the region-locked examples: the Scotland links trip becomes a Pacific Coast trip, the Amateur Championship becomes a State Amateur, county events become state events, a hospice becomes a children's hospital, "across Europe" becomes "across the country". These are Preview/Example content under ADR-007 — no real people are involved.
+
+### Alternatives considered
+**Keep `en` and add `en-us` alongside** — rejected: three near-identical English URLs competing for the same queries, and `en` versus `en-GB` in hreflang pointing at one URL is legal but muddy. **301 `/en/*` to `/en-us/*`** — rejected: it would send pages indexed with British content to American copy. **Leave `en` mapped to bare `en`** rather than `en-GB` (the cheap fix: `Intl` under `"en"` renders `$10.00` and "March 4, 2026") — rejected: it fixes American formatting by breaking British, and does nothing for spelling, examples or SEO targeting. **A full `en-us` catalog** — rejected on the duplication argument above. **Renaming the `/for/travelling-players` slug** — deferred: it bakes a British spelling into a permanent URL, but changing it needs its own redirect and is separable from this change.
+
+### Consequences
+Money and dates now follow the reader's region — the concrete reason the split exists, pinned by a test asserting `$10.00` under `en-us` against `US$10.00` under `en-gb`. US SEO targeting becomes possible for the first time: distinct hreflang, distinct copy, and room for US-intent content that has nowhere to live under a single `en`. Static pages rise from 378 to 421.
+
+The ongoing cost is that every new user-facing string is now written in British English and may need an American override; the parity checker cannot detect a *missing* Americanism, only a structural gap, so US spelling drift is a review concern rather than a gated one. The `/for/travelling-players` slug stays British in both variants. And this change localises presentation only — the per-currency fee gap for USD (a single global `paymentFeeBps` against a higher US domestic card rate) is a separate defect, untouched here.
+
+## ADR-029: Per-currency processing rates, a fail-closed currency guard, and visible platform costs
+
+### Status
+Accepted (built, staged — not released). No migration; `FEE_MODEL_VERSION` moves to `2026-08-v3`.
+
+### Context
+Three problems, all pointing the same way: the platform could lose money without being able to see it.
+
+**The processing percentage was global.** ADR-026 made it a blended 2.5% — correct for the UK, where two measured August 2026 cards both ran at exactly 2.50% + 20p. But `paymentFeeBps` was a single scalar while `paymentFeeFixed` was already per-currency, so every market inherited a UK-shaped assumption. US domestic card rates are materially higher, leaving the platform on roughly 4.6% against a 5% target on every American transaction — in the market the August research identifies as the largest available (48.1 million US participants in 2025).
+
+**The currency guard failed open.** `createGiftCheckout` refused a gift whose currency differed from the recipient's settlement currency — but only `if (account.default_currency)`. That column is nullable with no default, and `syncConnectedAccount` deliberately skips writing it when Stripe reports a currency outside `SUPPORTED_CURRENCIES`, preserving null. Any such account accepted gifts in **all ten** currencies. A cross-currency charge is not cosmetic: it draws Stripe conversion and multicurrency-settlement fees the fee model does not price, and its balance transaction is denominated in another currency, so `gift_settlements` cannot even measure the loss.
+
+**Non-gift costs were invisible.** The August export showed the EUR balance €3.82 down while GBP was £3.24 up, and €3.13 of that deficit — 82% — was costs no per-gift percentage can recover: €2.00 of Connect active-account billing, €1.00 of conversion and multicurrency settlement, plus payout and volume fees. The margin panel from ADR-026 structurally cannot show these, and reading it as platform profitability would be a category error.
+
+### Decision
+**`paymentFeeBps` becomes `Record<SupportedCurrency, number>`**, mirroring `paymentFeeFixed`. Per-currency env overrides (`STRIPE_PAYMENT_FEE_PERCENT_<CUR>`) take precedence over the retained global `STRIPE_PAYMENT_FEE_PERCENT`, which still moves every market at once. Defaults are documented as blended starting assumptions, not rate-card quotations: only `gbp: 250` is measured. Verified across all ten currencies at plausible domestic rates, the platform now clears its 5% target everywhere; `aud` was trimmed from 290 to 220 because Australian domestic rates are low enough that the higher blend over-collected at 6.3%. The marketing pricing section quotes the rate for the reader's own market via a new `currencyForLocale()` — presentational only, never used to decide a charge.
+
+**The currency guard fails closed.** An account with no known settlement currency is re-synced from Stripe once; if it is still unknown, checkout is refused. An unverifiable settlement currency is a reason to stop, not to proceed and hope.
+
+**Non-gift costs get their own panel**, read live from Stripe's balance-transaction ledger and grouped by cause (Connect active-account billing, volume billing, payout fees, conversion, multicurrency settlement, disputes, other). Read-only with no local table: this is the operator's own accounting data and a second copy would only create something to reconcile. Unrecognised descriptions fall into `otherStripeFees` rather than being dropped — a cost we cannot label is still a cost. The scan is capped and reports `truncated` when it hits the cap, so the figure reads as a floor rather than a total. Classification is unit-tested against the real description strings from the August export.
+
+**Dormant accounts become a headline number**: Connect accounts that can charge but have received no paid Tee in 90 days. This is the cost that scales with *sign-ups* rather than with gifts, and therefore the one a per-gift percentage can never reach.
+
+### Alternatives considered
+**Raising the global percentage to cover the US** — rejected: it would over-collect on UK and Nordic traffic to fix America, making the platform less competitive in the markets where it already works. **Storing platform costs in a table** — rejected for MVP: live reads need no migration and no reconciliation, and the data already has an authoritative home in Stripe. **Dropping unclassifiable ledger lines** — rejected: it would silently understate the total, which is the one number this panel exists to get right. **Backfilling `default_currency` in a migration instead of failing closed** — rejected as insufficient: it fixes today's rows but leaves the hole open for the next account Stripe reports in an unsupported currency. **Blocking checkout on the sync call failing** — rejected: the sync is wrapped so a Stripe outage produces a refused gift rather than a thrown request, and refusal is already the safe outcome.
+
+### Consequences
+US gifts now earn the intended 5% instead of 4.6%, and the same mechanism lets any market be corrected from measured settlement data without touching code. Cross-currency gifts become impossible rather than merely discouraged, which removes the class of transaction the settlement instrumentation cannot measure. The operator can finally answer "is this costing me money?" — and the two panels must be read together: a healthy per-gift margin alongside a negative platform-cost total is exactly the state the August ledger was in.
+
+The costs made visible here are not made *recoverable*. Per-account Connect billing scales with onboarded creators regardless of activity, so a funnel full of golfers who never get supported is a standing monthly loss; the dormant-account count exists to keep that in view. The per-currency defaults for the eight unmeasured currencies remain assumptions — they are safer than the single global figure they replace, but they are not yet evidence, and `gift_settlements` is how they become so.

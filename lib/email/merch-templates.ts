@@ -1,6 +1,6 @@
 import { createTranslator } from "next-intl";
 
-import { enMessages } from "@/i18n/en";
+import { enMessages } from "@/i18n/en-gb";
 import { loadMessages } from "@/i18n/load-messages";
 import { defaultLocale, htmlLang, type AppLocale } from "@/i18n/locales";
 import {

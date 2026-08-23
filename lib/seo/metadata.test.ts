@@ -11,20 +11,20 @@ import {
 
 describe("localizedPath", () => {
   it("prefixes route paths with the locale", () => {
-    expect(localizedPath("/for-creators", "en")).toBe("/en/for-creators");
+    expect(localizedPath("/for-creators", "en-gb")).toBe("/en-gb/for-creators");
     expect(localizedPath("/for-creators", "de")).toBe("/de/for-creators");
   });
 
   it("collapses the bare root to just the locale segment", () => {
-    expect(localizedPath("/", "en")).toBe("/en");
+    expect(localizedPath("/", "en-gb")).toBe("/en-gb");
     expect(localizedPath("/", "ja")).toBe("/ja");
   });
 });
 
 describe("canonicalUrl", () => {
   it("builds absolute locale-prefixed URLs from route paths", () => {
-    expect(canonicalUrl("/for-creators", "en")).toBe(
-      "https://buymeatee.com/en/for-creators",
+    expect(canonicalUrl("/for-creators", "en-gb")).toBe(
+      "https://buymeatee.com/en-gb/for-creators",
     );
     expect(canonicalUrl("/for-creators", "fr")).toBe(
       "https://buymeatee.com/fr/for-creators",
@@ -32,7 +32,7 @@ describe("canonicalUrl", () => {
   });
 
   it("maps the homepage to the locale root without a trailing slash", () => {
-    expect(canonicalUrl("/", "en")).toBe("https://buymeatee.com/en");
+    expect(canonicalUrl("/", "en-gb")).toBe("https://buymeatee.com/en-gb");
     expect(canonicalUrl("/", "de")).toBe("https://buymeatee.com/de");
   });
 });
@@ -50,7 +50,7 @@ describe("hreflangAlternates", () => {
 
   it("points x-default at the English URL", () => {
     expect(alternates["x-default"]).toBe(
-      "https://buymeatee.com/en/for-creators",
+      "https://buymeatee.com/en-gb/for-creators",
     );
   });
 
@@ -66,14 +66,14 @@ describe("pageMetadata", () => {
     title: "For Golf Creators",
     description: "A description.",
     path: "/for-creators",
-    locale: "en",
+    locale: "en-gb",
   });
 
   it("sets title, description and a self-referencing canonical", () => {
     expect(metadata.title).toBe("For Golf Creators");
     expect(metadata.description).toBe("A description.");
     expect(metadata.alternates?.canonical).toBe(
-      "https://buymeatee.com/en/for-creators",
+      "https://buymeatee.com/en-gb/for-creators",
     );
   });
 
@@ -102,7 +102,7 @@ describe("pageMetadata", () => {
       );
     }
     expect(languages["x-default"]).toBe(
-      "https://buymeatee.com/en/for-creators",
+      "https://buymeatee.com/en-gb/for-creators",
     );
   });
 
@@ -111,11 +111,11 @@ describe("pageMetadata", () => {
       title: "T",
       description: "D",
       path: "/t/someone",
-      locale: "en",
+      locale: "en-gb",
       noHreflang: true,
     });
     expect(noindex.alternates?.canonical).toBe(
-      "https://buymeatee.com/en/t/someone",
+      "https://buymeatee.com/en-gb/t/someone",
     );
     expect(noindex.alternates?.languages).toBeUndefined();
     expect(
@@ -128,11 +128,11 @@ describe("pageMetadata", () => {
       title: "Privacy",
       description: "D",
       path: "/privacy",
-      locale: "en",
+      locale: "en-gb",
       noindex: true,
     });
     expect(legal.robots).toMatchObject({ index: false, follow: false });
-    expect(legal.alternates?.canonical).toBe("https://buymeatee.com/en/privacy");
+    expect(legal.alternates?.canonical).toBe("https://buymeatee.com/en-gb/privacy");
     expect(legal.alternates?.languages).toBeUndefined();
     expect(
       (legal.openGraph as { alternateLocale?: string[] }).alternateLocale,
@@ -147,7 +147,7 @@ describe("pageMetadata", () => {
     expect(metadata.openGraph).toMatchObject({
       title: "For Golf Creators",
       description: "A description.",
-      url: "https://buymeatee.com/en/for-creators",
+      url: "https://buymeatee.com/en-gb/for-creators",
       siteName: "BuyMeATee",
       locale: "en_GB",
     });
@@ -170,7 +170,7 @@ describe("pageMetadata", () => {
       title: "T",
       description: "D",
       path: "/blog/x",
-      locale: "en",
+      locale: "en-gb",
       ogType: "article",
     });
     expect(article.openGraph).toMatchObject({ type: "article" });
@@ -179,7 +179,7 @@ describe("pageMetadata", () => {
 
 describe("rootMetadata", () => {
   it("uses the brand default title and template", () => {
-    const metadata = rootMetadata("en");
+    const metadata = rootMetadata("en-gb");
     expect(metadata.title).toEqual({
       default: "BuyMeATee — For Golfers With a Goal",
       template: "%s | BuyMeATee",
@@ -193,7 +193,7 @@ describe("rootMetadata", () => {
     const metadata = rootMetadata("de");
     expect(metadata.alternates?.canonical).toBe("https://buymeatee.com/de");
     const languages = metadata.alternates?.languages as Record<string, string>;
-    expect(languages["x-default"]).toBe("https://buymeatee.com/en");
+    expect(languages["x-default"]).toBe("https://buymeatee.com/en-gb");
     expect(languages.fr).toBe("https://buymeatee.com/fr");
     expect(metadata.openGraph).toMatchObject({
       url: "https://buymeatee.com/de",
@@ -202,7 +202,7 @@ describe("rootMetadata", () => {
   });
 
   it("allows overriding title and description", () => {
-    const metadata = rootMetadata("en", {
+    const metadata = rootMetadata("en-gb", {
       title: "Custom",
       description: "Custom description.",
     });

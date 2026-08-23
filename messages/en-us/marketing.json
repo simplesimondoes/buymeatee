@@ -1,0 +1,35 @@
+{
+  "forCreators": {
+    "intro": "You create the content, play the tournaments and put in the practice. BuyMeATee gives the people who follow you a meaningful, golf-native way to back what you're working toward.",
+    "benefits": {
+      "items": {
+        "support": "Receive direct support from your community toward specific goals"
+      }
+    },
+    "workflow": {
+      "steps": {
+        "createPage": {
+          "body": "Set up your profile, your story and what you're working toward."
+        },
+        "receiveSupport": {
+          "body": "Supporters buy tees, holes, rounds or green fees toward your goal."
+        }
+      }
+    }
+  },
+  "forSupporters": {
+    "meaning": {
+      "intro": "Buying a tee is golf's version of saying keep going. It's a contribution toward something specific — a green fee, a tournament entry, the travel to get there — sized so anyone can take part."
+    },
+    "how": {
+      "steps": {
+        "chooseGoal": {
+          "body": "Each creator shares specific goals — a trip, a season, an entry, a series. Pick the one that resonates and see exactly what your support goes toward."
+        }
+      }
+    }
+  },
+  "goalCard": {
+    "progressLabel": "Progress toward {title} (example)"
+  }
+}

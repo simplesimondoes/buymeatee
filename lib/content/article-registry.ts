@@ -61,7 +61,7 @@ import { supportGolfCreatorPt } from "@/lib/content/articles/how-to-support-a-go
  * import { supportGolfCreatorDe } from "@/lib/content/articles/how-to-support-a-golf-content-creator.de";
  *
  * [supportGolfCreator.slug]: {
- *   en: supportGolfCreator,
+ *   "en-gb": supportGolfCreator,
  *   de: supportGolfCreatorDe,
  * },
  * ```
@@ -70,11 +70,11 @@ import { supportGolfCreatorPt } from "@/lib/content/articles/how-to-support-a-go
  * `updatedAt` and `heroImage` normally stay identical to the English source.
  */
 
-type LocalizedArticle = { en: Article } & Partial<Record<AppLocale, Article>>;
+type LocalizedArticle = { "en-gb": Article } & Partial<Record<AppLocale, Article>>;
 
 const articleRegistry: Record<string, LocalizedArticle> = {
   [supportGolfCreator.slug]: {
-    en: supportGolfCreator,
+    "en-gb": supportGolfCreator,
     de: supportGolfCreatorDe,
     fr: supportGolfCreatorFr,
     es: supportGolfCreatorEs,
@@ -84,7 +84,7 @@ const articleRegistry: Record<string, LocalizedArticle> = {
     pt: supportGolfCreatorPt,
   },
   [fundGolfContent.slug]: {
-    en: fundGolfContent,
+    "en-gb": fundGolfContent,
     de: fundGolfContentDe,
     fr: fundGolfContentFr,
     es: fundGolfContentEs,
@@ -94,7 +94,7 @@ const articleRegistry: Record<string, LocalizedArticle> = {
     pt: fundGolfContentPt,
   },
   [golfSponsorshipAmateurs.slug]: {
-    en: golfSponsorshipAmateurs,
+    "en-gb": golfSponsorshipAmateurs,
     de: golfSponsorshipAmateursDe,
     fr: golfSponsorshipAmateursFr,
     es: golfSponsorshipAmateursEs,
@@ -104,7 +104,7 @@ const articleRegistry: Record<string, LocalizedArticle> = {
     pt: golfSponsorshipAmateursPt,
   },
   [costOfGolfContent.slug]: {
-    en: costOfGolfContent,
+    "en-gb": costOfGolfContent,
     de: costOfGolfContentDe,
     fr: costOfGolfContentFr,
     es: costOfGolfContentEs,
@@ -114,7 +114,7 @@ const articleRegistry: Record<string, LocalizedArticle> = {
     pt: costOfGolfContentPt,
   },
   [golfCrowdfundingAlternative.slug]: {
-    en: golfCrowdfundingAlternative,
+    "en-gb": golfCrowdfundingAlternative,
     de: golfCrowdfundingAlternativeDe,
     fr: golfCrowdfundingAlternativeFr,
     es: golfCrowdfundingAlternativeEs,
@@ -127,8 +127,8 @@ const articleRegistry: Record<string, LocalizedArticle> = {
 
 /** All article slugs, newest first (by English publish date). */
 export const articleSlugs: string[] = Object.values(articleRegistry)
-  .sort((a, b) => b.en.publishedAt.localeCompare(a.en.publishedAt))
-  .map((entry) => entry.en.slug);
+  .sort((a, b) => b["en-gb"].publishedAt.localeCompare(a["en-gb"].publishedAt))
+  .map((entry) => entry["en-gb"].slug);
 
 /**
  * All articles for a locale, newest first. Ordering follows the English
@@ -137,7 +137,7 @@ export const articleSlugs: string[] = Object.values(articleRegistry)
 export function getArticles(locale: AppLocale): Article[] {
   return articleSlugs.map((slug) => {
     const entry = articleRegistry[slug];
-    return entry[locale] ?? entry.en;
+    return entry[locale] ?? entry["en-gb"];
   });
 }
 
@@ -151,5 +151,5 @@ export function getArticle(
 ): Article | undefined {
   const entry = articleRegistry[slug];
   if (!entry) return undefined;
-  return entry[locale] ?? entry.en;
+  return entry[locale] ?? entry["en-gb"];
 }

@@ -3,8 +3,13 @@ import "server-only";
 import { defaultLocale, type AppLocale } from "@/i18n/locales";
 import { getFeeConfig, getStripeUrls } from "@/lib/payments/config";
 import { formatMinorAmount } from "@/lib/payments/currency";
-import { calculateFees, type FeeCalculationError } from "@/lib/payments/fees";
+import {
+  calculateFees,
+  calculateFeesForTotal,
+  type FeeCalculationError,
+} from "@/lib/payments/fees";
 import type { GiftInput } from "@/lib/payments/gift-schema";
+import { syncConnectedAccount } from "@/lib/payments/connect";
 import { logPaymentEvent } from "@/lib/payments/log";
 import {
   canReceiveGifts,
@@ -66,14 +71,17 @@ export type CreateCheckoutResult =
   | { ok: false; error: CreateCheckoutError };
 
 /**
- * Stripe-hosted Checkout is localised too: our app locales map 1:1 onto
- * Stripe Checkout locales (English keeps the en-GB brand voice).
+ * Stripe-hosted Checkout is localised too. Nearly 1:1 with our app locales;
+ * the exception is en-us, because Stripe Checkout has no "en-US" locale — its
+ * generic "en" IS American English, so that is the correct target rather than
+ * a fallback.
  */
 const STRIPE_CHECKOUT_LOCALES: Record<
   AppLocale,
-  "en-GB" | "de" | "fr" | "es" | "it" | "ja" | "ko" | "pt"
+  "en" | "en-GB" | "de" | "fr" | "es" | "it" | "ja" | "ko" | "pt"
 > = {
-  en: "en-GB",
+  "en-gb": "en-GB",
+  "en-us": "en",
   de: "de",
   fr: "fr",
   es: "es",
@@ -129,8 +137,30 @@ export async function createGiftCheckout(
   }
 
   // 3. The gift currency must match the account's settlement currency so the
-  //    destination transfer never crosses currencies.
-  if (account.default_currency && input.currency !== account.default_currency) {
+  //    destination transfer never crosses currencies. A cross-currency charge
+  //    is not just untidy: Stripe adds conversion and multicurrency-settlement
+  //    fees that the fee model does not price in, and its balance transaction
+  //    is denominated in another currency so `gift_settlements` cannot even
+  //    measure the loss (ADR-026).
+  //
+  //    This check used to be skipped whenever `default_currency` was null,
+  //    which fails OPEN: the column is nullable, and syncConnectedAccount
+  //    leaves it untouched when Stripe reports a currency outside
+  //    SUPPORTED_CURRENCIES — so such an account accepted gifts in ANY
+  //    currency. Resolve it from Stripe once, then refuse if it is still
+  //    unknown. An unverifiable settlement currency is a reason to stop, not
+  //    to proceed and hope.
+  let settlementCurrency = account.default_currency;
+  if (!settlementCurrency) {
+    logPaymentEvent("warn", "checkout.account_currency_unknown", {
+      account_id: account.id,
+    });
+    const synced = await syncConnectedAccount(account.stripe_account_id).catch(
+      () => null,
+    );
+    settlementCurrency = synced?.default_currency ?? null;
+  }
+  if (!settlementCurrency || input.currency !== settlementCurrency) {
     return { ok: false, error: { kind: "currency-mismatch" } };
   }
 
@@ -192,8 +222,18 @@ export async function createGiftCheckout(
     }
   }
 
-  // 5. Authoritative fee calculation.
-  const fees = calculateFees(input.giftAmount, input.currency, getFeeConfig());
+  // 5. Authoritative fee calculation. The browser's totals are never trusted;
+  //    only the supporter's cover-costs CHOICE crosses the boundary, and even
+  //    that is overridden for wish-list funding.
+  //
+  //    Wish-list items are funded outright (ADR-018): the recipient must
+  //    receive the item's full price, so declining is not offered and not
+  //    accepted here. A DB constraint backs this up.
+  const coverCosts = input.coverCosts || Boolean(input.wishlistItemId);
+  const feeConfig = getFeeConfig();
+  const fees = coverCosts
+    ? calculateFees(input.giftAmount, input.currency, feeConfig)
+    : calculateFeesForTotal(input.giftAmount, input.currency, feeConfig);
   if (!fees.ok) {
     return { ok: false, error: { kind: "amount", error: fees.error } };
   }
@@ -220,6 +260,7 @@ export async function createGiftCheckout(
       status: "draft",
       is_anonymous: input.isAnonymous,
       fee_model_version: b.feeModelVersion,
+      costs_covered: coverCosts,
       livemode: isLivemode(),
       // The supporter's UI language at checkout — used for their receipt
       // email later (they may have no account/profile).

@@ -1,0 +1,19 @@
+{
+  "statuses": {
+    "gift": {
+      "cancelled": "Canceled"
+    }
+  },
+  "tools": {
+    "reconcile": {
+      "report": "Scanned {scanned}: {markedPaid} paid, {markedExpired} expired, {markedFailed} failed, {cancelledDrafts} drafts canceled, {stillPending} pending, flagged: {flagged}."
+    }
+  },
+  "merchCatalogue": {
+    "title": "Merch catalog",
+    "subtitle": "Curate which Printful BASE products creators can use, and which colors/sizes to expose. Creators upload their own artwork and set prices later in the product builder — this screen has no design step.",
+    "coloursLabel": "Colors to expose",
+    "saveButton": "Add to catalog",
+    "selectHint": "Click the color and size chips below to choose what to expose, then Add to catalog."
+  }
+}

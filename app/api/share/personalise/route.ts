@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 
   const text = await personaliseShareCopy({
     kind: payload.kind as PersonaliseRequest["kind"],
-    locale: isAppLocale(payload.locale) ? payload.locale : "en",
+    locale: isAppLocale(payload.locale) ? payload.locale : "en-gb",
     context: {
       title: asText(payload.title, 200),
       body: asText(payload.body, 4000),

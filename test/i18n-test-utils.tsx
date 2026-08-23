@@ -2,8 +2,8 @@ import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 
-import { enMessages } from "@/i18n/en";
-import type { AppLocale } from "@/i18n/locales";
+import { enMessages } from "@/i18n/en-gb";
+import { sourceLocale, type AppLocale } from "@/i18n/locales";
 
 /**
  * Render a component inside a NextIntlClientProvider with the English source
@@ -12,7 +12,7 @@ import type { AppLocale } from "@/i18n/locales";
  */
 export function renderWithIntl(
   ui: ReactElement,
-  { locale = "en" as AppLocale } = {},
+  { locale = sourceLocale } = {},
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={enMessages}>
@@ -24,7 +24,7 @@ export function renderWithIntl(
 /** For tests that need a wrapper (e.g. rerender with providers). */
 export function IntlWrapper({
   children,
-  locale = "en" as AppLocale,
+  locale = sourceLocale,
 }: {
   children: React.ReactNode;
   locale?: AppLocale;

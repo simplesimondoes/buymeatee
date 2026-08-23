@@ -4,6 +4,7 @@ import { apiError } from "@/lib/api/errors";
 import { isAdmin } from "@/lib/payments/admin";
 import { logPaymentEvent } from "@/lib/payments/log";
 import {
+  backfillGiftSettlements,
   reconcileGoalProgress,
   reconcileStuckGifts,
 } from "@/lib/payments/reconciliation";
@@ -30,7 +31,8 @@ export async function POST(request: Request) {
   try {
     const report = await reconcileStuckGifts();
     const goals = await reconcileGoalProgress();
-    return NextResponse.json({ ...report, goals });
+    const settlements = await backfillGiftSettlements();
+    return NextResponse.json({ ...report, goals, settlements });
   } catch (error) {
     // Raw provider/DB errors stay in the logs (ADR-019), never in responses.
     logPaymentEvent("error", "admin.reconcile_failed", {

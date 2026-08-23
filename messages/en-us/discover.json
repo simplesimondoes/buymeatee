@@ -1,0 +1,8 @@
+{
+  "goalCard": {
+    "progressLabel": "Progress toward {title}: {raised} of {target}"
+  },
+  "creatorCard": {
+    "progressLabel": "{name}: progress toward {title}"
+  }
+}

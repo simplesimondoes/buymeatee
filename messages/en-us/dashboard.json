@@ -1,0 +1,19 @@
+{
+  "goals": {
+    "manager": {
+      "emptyTitle": "What's your journey working toward?",
+      "progressLabel": "Progress toward {title}"
+    },
+    "form": {
+      "titleLabel": "What are you working toward?"
+    }
+  },
+  "payments": {
+    "giftStatus": {
+      "cancelled": "Canceled"
+    }
+  },
+  "stats": {
+    "goalProgressAria": "Progress toward {title}"
+  }
+}

@@ -196,7 +196,9 @@
       "activeCreators": "Creator sostenuti, ultimi 30 giorni",
       "repeatRate": "Tasso di sostenitori ricorrenti",
       "repeatRateHint": "Quota dei {total} sostenitori identificati che hanno sostenuto più di una volta",
-      "deactivated": "Account disattivati"
+      "deactivated": "Account disattivati",
+      "dormantAccounts": "Conti di pagamento inattivi",
+      "dormantAccountsHint": "Possono incassare ma non hanno guadagnato nulla da 90 giorni: Stripe addebita comunque una quota mensile per conto."
     },
     "periods": {
       "vsPrev7": "vs i 7 giorni precedenti"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "Volume di sostegno",
       "commissionGrowthLabel": "Commissione"
     },
+    "margin": {
+      "heading": "Costi di carta verificati",
+      "empty": "Ancora nessun dato sulle commissioni verificato. I costi Stripe reali compariranno qui appena un Tee pagato viene liquidato; la riconciliazione recupera quelli precedenti.",
+      "assumed": "Gestione stimata",
+      "actual": "Commissioni Stripe reali",
+      "netMargin": "Margine netto",
+      "coverage": "Misurato",
+      "coverageValue": "{settled} di {total} Tee ({percent} %)",
+      "overCollected": "Incassato oltre la stima di",
+      "underCollected": "Incassato sotto la stima di",
+      "onTarget": "Esattamente come stimato.",
+      "lossMaking": "{count, plural, one {# Tee è costato in commissioni Stripe più di quanto ha reso.} other {# Tee sono costati in commissioni Stripe più di quanto hanno reso.}}",
+      "optIn": "Sostenitori che coprono i costi:"
+    },
     "churn": {
       "heading": "Fidelizzazione e abbandono",
       "description": "L'abbandono conta le disattivazioni degli account — l'unico segnale di uscita che la piattaforma registra oggi (non ci sono abbonamenti da disdire). Un tasso di abbandono basato sull'inattività richiede più storico per essere significativo.",
@@ -268,6 +284,25 @@
         "deactivated": "Disattivati",
         "activeAtStart": "Attivi a inizio mese",
         "rate": "Tasso di abbandono"
+      }
+    },
+    "platformCosts": {
+      "heading": "Costi della piattaforma",
+      "intro": "Costi che non appartengono a un singolo Tee, letti in diretta dal registro Stripe: commissioni Connect per conto, conversione valuta, pagamenti e contestazioni. Sono esattamente quelli che una percentuale per regalo non recupera mai e, a volumi bassi, di solito sono ciò che porta un saldo in rosso.",
+      "unavailable": "Stripe non è configurato, quindi i costi della piattaforma non sono ancora leggibili.",
+      "empty": "Nessun costo estraneo ai regali in questo periodo.",
+      "window": "Ultimi {days} giorni, dal registro Stripe.",
+      "total": "Costo netto estraneo ai regali",
+      "truncated": "La scansione ha raggiunto il limite di pagine: queste cifre sono un minimo, non un totale. Per il quadro completo usa l'export Stripe.",
+      "lineCount": "{count, plural, one {# voce} other {# voci}}",
+      "lines": {
+        "connectAccountBilling": "Commissione Connect per conto attivo",
+        "connectVolumeBilling": "Commissione Connect sul volume",
+        "payoutFees": "Commissioni di pagamento",
+        "currencyConversion": "Conversione valuta",
+        "multicurrencySettlement": "Regolamento multivaluta",
+        "disputes": "Contestazioni",
+        "otherStripeFees": "Altre commissioni Stripe"
       }
     }
   },

@@ -1,6 +1,6 @@
 import { NextIntlClientProvider, useMessages } from "next-intl";
 
-import type { Messages } from "@/i18n/en";
+import type { Messages } from "@/i18n/en-gb";
 
 /**
  * Server component that provides a picked set of message namespaces to the

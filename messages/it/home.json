@@ -81,8 +81,8 @@
         "body": "BuyMeATee trattiene una commissione della piattaforma del {platformPercent}, più costi di gestione del pagamento del {paymentPercent} e una piccola commissione fissa di elaborazione."
       },
       "onTop": {
-        "title": "I creator ricevono il regalo per intero",
-        "body": "Le commissioni si aggiungono a ogni contributo, non vengono sottratte — e i sostenitori vedono il totale esatto prima di confermare."
+        "title": "Commissioni aggiunte per impostazione predefinita",
+        "body": "Le commissioni si aggiungono al contributo, così il golfista riceve l'intero importo. Chi sostiene può scegliere di non coprirle — e mostriamo sempre il totale esatto e quanto riceve il golfista prima della conferma."
       }
     },
     "cta": "Scopri di più su pagamenti e commissioni"

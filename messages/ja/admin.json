@@ -196,7 +196,9 @@
       "activeCreators": "応援を受けたクリエイター（直近30日間）",
       "repeatRate": "リピートサポーター率",
       "repeatRateHint": "特定できたサポーター{total}人のうち、2回以上応援した人の割合",
-      "deactivated": "無効化されたアカウント"
+      "deactivated": "無効化されたアカウント",
+      "dormantAccounts": "休眠中の受取アカウント",
+      "dormantAccountsHint": "受取可能ですが90日間収入がありません。Stripeはそれでもアカウントごとに月額料金を請求します。"
     },
     "periods": {
       "vsPrev7": "前の7日間との比較"
@@ -260,6 +262,20 @@
       "volumeGrowthLabel": "ギフト総額",
       "commissionGrowthLabel": "手数料収入"
     },
+    "margin": {
+      "heading": "検証済みカード手数料",
+      "empty": "検証済みの手数料データはまだありません。支払い済みのティーが決済されると実際のStripe手数料がここに表示されます（過去分は照合処理で補完されます）。",
+      "assumed": "想定手数料",
+      "actual": "実際のStripe手数料",
+      "netMargin": "純利益",
+      "coverage": "計測対象",
+      "coverageValue": "{total}件中{settled}件のティー（{percent}%）",
+      "overCollected": "想定を上回って徴収した額：",
+      "underCollected": "想定を下回って徴収した額：",
+      "onTarget": "想定どおりです。",
+      "lossMaking": "{count, plural, other {#件のティーはStripe手数料が収益を上回りました。}}",
+      "optIn": "手数料を負担したサポーター："
+    },
     "churn": {
       "heading": "継続とチャーン",
       "description": "チャーンはアカウントの無効化を数えます。現在プラットフォームが記録している唯一の離脱シグナルです（解約すべきサブスクリプションはありません）。休眠ベースのチャーンは、意味のある数値にするにはより長い履歴が必要です。",
@@ -268,6 +284,25 @@
         "deactivated": "無効化",
         "activeAtStart": "月初時点のアクティブ数",
         "rate": "チャーン率"
+      }
+    },
+    "platformCosts": {
+      "heading": "プラットフォーム費用",
+      "intro": "個々のティーに紐づかない費用を、Stripeの元帳から直接読み取ります。アカウント単位のConnect料金、通貨換算、送金、チャージバックなどです。これらはギフトごとの手数料率では回収できず、取扱高が小さい段階では残高がマイナスになる主な原因です。",
+      "unavailable": "Stripeが未設定のため、プラットフォーム費用をまだ読み取れません。",
+      "empty": "この期間にギフト以外の費用はありません。",
+      "window": "直近{days}日間（Stripeの元帳より）。",
+      "total": "ギフト以外の純費用",
+      "truncated": "取得がページ上限に達したため、これらの数値は下限であり合計ではありません。全体はStripeのエクスポートで確認してください。",
+      "lineCount": "{count, plural, other {#件}}",
+      "lines": {
+        "connectAccountBilling": "Connectアクティブアカウント料金",
+        "connectVolumeBilling": "Connect取扱高料金",
+        "payoutFees": "送金手数料",
+        "currencyConversion": "通貨換算",
+        "multicurrencySettlement": "多通貨決済",
+        "disputes": "チャージバック",
+        "otherStripeFees": "その他のStripe手数料"
       }
     }
   },

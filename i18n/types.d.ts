@@ -1,4 +1,4 @@
-import type { Messages } from "./en";
+import type { Messages } from "./en-gb";
 import type { AppLocale } from "./locales";
 
 /**

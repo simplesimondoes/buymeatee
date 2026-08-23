@@ -24,7 +24,7 @@ import {
   flattenMessages,
   hasErrors,
 } from "../lib/i18n/check.ts";
-import { locales } from "../i18n/locales.ts";
+import { locales, sourceLocale } from "../i18n/locales.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const messagesDir = path.join(root, "messages");
@@ -33,6 +33,10 @@ const manifest = JSON.parse(
   readFileSync(path.join(messagesDir, "manifest.json"), "utf8"),
 );
 const completeLocales = new Set(manifest.complete ?? []);
+// Partial locales are regional variants of the source language (e.g. en-us over
+// en-gb). They deliberately restate only what differs, so "missing" keys are the
+// design, not a gap — everything else is still checked.
+const partialLocales = new Set(manifest.partial ?? []);
 
 function namespaceFiles(locale) {
   const dir = path.join(messagesDir, locale);
@@ -47,9 +51,9 @@ function loadNamespace(locale, file) {
   return { raw, parsed: JSON.parse(raw) };
 }
 
-const enFiles = namespaceFiles("en");
+const enFiles = namespaceFiles(sourceLocale);
 if (enFiles.length === 0) {
-  console.error("No English source namespaces found under messages/en.");
+  console.error(`No source namespaces found under messages/${sourceLocale}.`);
   process.exit(1);
 }
 
@@ -57,14 +61,14 @@ const enCatalog = {};
 let failed = false;
 
 for (const file of enFiles) {
-  const { raw, parsed } = loadNamespace("en", file);
+  const { raw, parsed } = loadNamespace(sourceLocale, file);
   const namespace = file.replace(/\.json$/, "");
   const duplicates = findDuplicateKeys(raw);
   const { flat, invalidTypes } = flattenMessages(parsed, namespace);
   const empty = findEmptyValues(flat);
   if (duplicates.length || invalidTypes.length || empty.length) {
     failed = true;
-    console.error(`✖ en/${file}:`);
+    console.error(`✖ ${sourceLocale}/${file}:`);
     for (const key of duplicates) console.error(`    duplicate key: ${key}`);
     for (const key of invalidTypes)
       console.error(`    invalid value type at: ${key}`);
@@ -76,9 +80,11 @@ for (const file of enFiles) {
 let warned = false;
 
 for (const locale of locales) {
-  if (locale === "en") continue;
+  if (locale === sourceLocale) continue;
   const files = namespaceFiles(locale);
-  const missingNamespaces = enFiles.filter((f) => !files.includes(f));
+  const missingNamespaces = partialLocales.has(locale)
+    ? []
+    : enFiles.filter((f) => !files.includes(f));
   const extraNamespaces = files.filter((f) => !enFiles.includes(f));
 
   const localeCatalog = {};
@@ -94,9 +100,10 @@ for (const locale of locales) {
     Object.assign(localeCatalog, result.flat);
   }
 
+  const isPartial = partialLocales.has(locale);
   const report = {
     locale,
-    missingKeys: findMissingKeys(enCatalog, localeCatalog),
+    missingKeys: isPartial ? [] : findMissingKeys(enCatalog, localeCatalog),
     extraKeys: findExtraKeys(enCatalog, localeCatalog),
     emptyValues: findEmptyValues(localeCatalog),
     icuMismatches: findIcuMismatches(enCatalog, localeCatalog),
@@ -109,7 +116,10 @@ for (const locale of locales) {
   const errored = hasErrors(report, { missingIsError }) || duplicates.length;
 
   if (!errored && report.missingKeys.length === 0) {
-    console.log(`✓ ${locale}: ${Object.keys(localeCatalog).length} keys, parity OK`);
+    const shape = isPartial
+      ? `${Object.keys(localeCatalog).length} overrides, inherits ${sourceLocale}`
+      : `${Object.keys(localeCatalog).length} keys, parity OK`;
+    console.log(`✓ ${locale}: ${shape}`);
     continue;
   }
 

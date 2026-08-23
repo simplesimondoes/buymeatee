@@ -50,3 +50,20 @@
     GBP/EUR only, subject to change.
 12. **Guest donor terms**: guests transact without an account; how their data
     (name, message, receipt email) is used.
+
+## Cover-the-costs default (ADR-027) — needs review before release
+
+The gift composer offers a "cover the processing costs" checkbox that, when
+ticked, increases the amount charged to the supporter. It ships **ticked by
+default** (`GIFT_COVER_COSTS_DEFAULT`, overridable per environment).
+
+Point for the reviewer: EU consumer law restricts **pre-selected options that
+increase the price** (Consumer Rights Directive, additional-payment consent).
+BuyMeATee serves de/fr/es/it/pt alongside en, so the default may need to differ
+by market, or the choice may need presenting as an unselected, explicit step for
+EU consumers. The arguable distinction is that this is the transaction's own
+itemised cost rather than an upsold add-on — that judgement is not ours to make.
+
+Also confirm the declined-state disclosure is adequate: the UI states that the
+costs come out of the recipient's payout and shows the reduced amount before
+submission, and the recipient's own payout terms should say the same.

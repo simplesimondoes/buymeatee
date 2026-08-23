@@ -81,8 +81,8 @@
         "body": "O BuyMeATee fica com uma taxa da plataforma de {platformPercent}, mais o processamento do pagamento de {paymentPercent} e uma pequena taxa fixa de processamento."
       },
       "onTop": {
-        "title": "Os criadores recebem o Tee por inteiro",
-        "body": "As taxas são adicionadas a cada contributo, não descontadas dele — e os apoiantes veem o total exato antes de confirmarem."
+        "title": "Taxas acrescentadas por predefinição",
+        "body": "As taxas são acrescentadas ao valor, pelo que o golfista recebe a contribuição completa. Quem apoia pode optar por não as cobrir — e mostramos sempre o total exato e o que o golfista recebe antes de confirmar."
       }
     },
     "cta": "Mais sobre pagamentos e taxas"

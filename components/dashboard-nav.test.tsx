@@ -19,15 +19,15 @@ describe("DashboardNav", () => {
   });
 
   it("links to every dashboard section", () => {
-    mockPathname.mockReturnValue("/en/dashboard");
+    mockPathname.mockReturnValue("/en-gb/dashboard");
     renderWithIntl(<DashboardNav />);
 
     for (const [label, href] of [
-      ["Overview", "/en/dashboard"],
-      ["Goals", "/en/dashboard/goals"],
-      ["Journey", "/en/dashboard/journey"],
-      ["Payments", "/en/dashboard/payments"],
-      ["Profile", "/en/settings/profile"],
+      ["Overview", "/en-gb/dashboard"],
+      ["Goals", "/en-gb/dashboard/goals"],
+      ["Journey", "/en-gb/dashboard/journey"],
+      ["Payments", "/en-gb/dashboard/payments"],
+      ["Profile", "/en-gb/settings/profile"],
     ] as const) {
       expect(screen.getByRole("link", { name: label })).toHaveAttribute(
         "href",
@@ -37,7 +37,7 @@ describe("DashboardNav", () => {
   });
 
   it("marks Overview current only on the exact overview path", () => {
-    mockPathname.mockReturnValue("/en/dashboard/goals");
+    mockPathname.mockReturnValue("/en-gb/dashboard/goals");
     renderWithIntl(<DashboardNav />);
 
     expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
@@ -50,7 +50,7 @@ describe("DashboardNav", () => {
   });
 
   it("marks Overview current on the overview path itself", () => {
-    mockPathname.mockReturnValue("/en/dashboard");
+    mockPathname.mockReturnValue("/en-gb/dashboard");
     renderWithIntl(<DashboardNav />);
 
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(

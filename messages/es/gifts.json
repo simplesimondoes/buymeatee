@@ -33,6 +33,11 @@
       "messageFor": "Mensaje para {name}",
       "anonymous": "Mantener mi nombre en privado — mostrar este Tee como de «Anónimo»."
     },
+    "coverCosts": {
+      "label": "Cubrir los costes de procesamiento",
+      "covered": "{name} recibe los {amount} completos.",
+      "declined": "Pagas menos, pero los costes se descuentan del pago a {name}: recibe {amount}."
+    },
     "breakdown": {
       "label": "Desglose del pago",
       "yourTee": "Tu Tee",

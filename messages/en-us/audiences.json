@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "juniorGolfers": {
+      "description": "Make it easy for family, friends and supporters to contribute toward a junior golfer's coaching, tournaments and equipment — guardian-managed on BuyMeATee."
+    },
+    "travellingPlayers": {
+      "description": "Playing national tournaments or traveling across the country? Let supporters help fund the next stop on your golf journey with BuyMeATee."
+    }
+  },
+  "tournamentPlayers": {
+    "faqs": {
+      "q3": {
+        "answer": "Support is a gift toward your goal, not an investment — what supporters get is the journey: your updates, your progress and a real part in the story."
+      },
+      "q2": {
+        "answer": "Specific, honest ones: a run of state events, a championship entry, a winter of coaching. Clear goals are easier to get behind than open-ended asks."
+      }
+    }
+  },
+  "juniorGolfers": {
+    "intro": "Coaching, tournaments and equipment add up quickly. BuyMeATee makes it easy for family, friends and supporters to contribute toward a junior's golf — with a parent or guardian running the page.",
+    "faqs": {
+      "q2": {
+        "question": "What can supporters contribute toward?"
+      },
+      "q3": {
+        "question": "Does this work for club junior programs?",
+        "answer": "Yes — a coach or organizer can run a page for a junior program, with goals the whole club can get behind."
+      }
+    },
+    "value": {
+      "items": {
+        "one": "Set goals for coaching blocks, state junior events and the equipment they grow out of every year."
+      }
+    }
+  },
+  "collegeGolfers": {
+    "how": {
+      "steps": {
+        "createPage": {
+          "body": "Tell the story of your college golf: the team, the schedule and what this season is building toward."
+        }
+      }
+    }
+  },
+  "travellingPlayers": {
+    "label": "Traveling players",
+    "intro": "Golf takes you places. Whether you're playing national tournaments or traveling across the country, let supporters help fund the next leg of your journey."
+  },
+  "charityGolfers": {
+    "faqs": {
+      "q3": {
+        "answer": "Yes — captains' charities, society fundraisers and club challenge days all fit. One organizer runs the page and shares the story."
+      }
+    },
+    "value": {
+      "items": {
+        "one": "Set a goal for your challenge — 72 holes in a day, the longest day of the year, a course in every state."
+      }
+    }
+  },
+  "clubProfessionals": {
+    "value": {
+      "items": {
+        "one": "Set goals your members recognize — pro-am entries, teaching kit, free junior clinics at the club."
+      }
+    },
+    "faqs": {
+      "q2": {
+        "answer": "Ones the club benefits from or can be proud of: representing the club in regional events, a covered teaching bay, a junior development program."
+      }
+    }
+  },
+  "coaches": {
+    "faqs": {
+      "q1": {
+        "answer": "No. Any coaching goal works — a covered bay, a junior program, a training aid library. Content is one path, not the price of entry."
+      }
+    }
+  }
+}

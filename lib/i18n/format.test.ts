@@ -11,8 +11,8 @@ import {
 
 describe("formatMinorAmount", () => {
   it("formats GBP for English (en-GB presentation)", () => {
-    expect(formatMinorAmount(500, "gbp", "en")).toBe("£5.00");
-    expect(formatMinorAmount(123456, "gbp", "en")).toBe("£1,234.56");
+    expect(formatMinorAmount(500, "gbp", "en-gb")).toBe("£5.00");
+    expect(formatMinorAmount(123456, "gbp", "en-gb")).toBe("£1,234.56");
   });
 
   it("formats EUR per locale conventions", () => {
@@ -37,11 +37,11 @@ describe("formatMinorAmount", () => {
   });
 
   it("handles negative amounts", () => {
-    expect(formatMinorAmount(-500, "gbp", "en")).toBe("-£5.00");
+    expect(formatMinorAmount(-500, "gbp", "en-gb")).toBe("-£5.00");
   });
 
   it("rejects non-integer amounts", () => {
-    expect(() => formatMinorAmount(5.5, "gbp", "en")).toThrow(
+    expect(() => formatMinorAmount(5.5, "gbp", "en-gb")).toThrow(
       "integer minor units",
     );
   });
@@ -50,7 +50,7 @@ describe("formatMinorAmount", () => {
 describe("formatDate", () => {
   const date = new Date("2026-07-24T12:00:00Z");
   it("formats per locale", () => {
-    expect(formatDate(date, "en")).toBe("24 July 2026");
+    expect(formatDate(date, "en-gb")).toBe("24 July 2026");
     expect(formatDate(date, "de")).toBe("24. Juli 2026");
     expect(formatDate(date, "ja")).toBe("2026年7月24日");
     expect(formatDate(date, "ko")).toBe("2026년 7월 24일");
@@ -60,7 +60,7 @@ describe("formatDate", () => {
 describe("formatRelativeTime", () => {
   const now = new Date("2026-07-25T12:00:00Z");
   it("formats past times per locale", () => {
-    expect(formatRelativeTime(new Date("2026-07-22T12:00:00Z"), "en", now)).toBe(
+    expect(formatRelativeTime(new Date("2026-07-22T12:00:00Z"), "en-gb", now)).toBe(
       "3 days ago",
     );
     expect(formatRelativeTime(new Date("2026-07-22T12:00:00Z"), "de", now)).toBe(
@@ -71,16 +71,16 @@ describe("formatRelativeTime", () => {
 
 describe("formatNumber / formatPercent", () => {
   it("uses locale grouping", () => {
-    expect(formatNumber(1234567, "en")).toBe("1,234,567");
+    expect(formatNumber(1234567, "en-gb")).toBe("1,234,567");
     expect(formatNumber(1234567, "de")).toBe("1.234.567");
   });
   it("formats percentages", () => {
-    expect(formatPercent(45, "en")).toBe("45%");
+    expect(formatPercent(45, "en-gb")).toBe("45%");
     expect(formatPercent(45, "de")).toMatch(/^45\s?%$/);
   });
   it("formats signed delta percentages", () => {
-    expect(formatSignedPercent(8.34, "en")).toBe("+8.3%");
-    expect(formatSignedPercent(-50, "en")).toBe("-50%");
-    expect(formatSignedPercent(0, "en")).toBe("0%");
+    expect(formatSignedPercent(8.34, "en-gb")).toBe("+8.3%");
+    expect(formatSignedPercent(-50, "en-gb")).toBe("-50%");
+    expect(formatSignedPercent(0, "en-gb")).toBe("0%");
   });
 });

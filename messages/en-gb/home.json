@@ -81,8 +81,8 @@
         "body": "BuyMeATee keeps a platform fee of {platformPercent}, plus payment handling of {paymentPercent} and a small fixed processing fee."
       },
       "onTop": {
-        "title": "Creators receive the full gift",
-        "body": "Fees are added on top of every contribution, not taken out of it — and supporters see the exact total before they confirm."
+        "title": "Fees on top by default",
+        "body": "Fees are added on top, so the golfer receives the whole contribution. A supporter can choose not to cover them — and we always show the exact total, and what the golfer receives, before anyone confirms."
       }
     },
     "cta": "More about payments and fees"

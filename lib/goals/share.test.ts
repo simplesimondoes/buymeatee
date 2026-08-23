@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import giftsMessages from "@/messages/en/gifts.json";
+import giftsMessages from "@/messages/en-gb/gifts.json";
 import {
   completedGoalShareText,
   GOAL_MILESTONES,

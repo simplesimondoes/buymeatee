@@ -1,0 +1,8 @@
+{
+  "hero": {
+    "goalProgressLabel": "Progress toward {title}"
+  },
+  "supportHero": {
+    "progressLabel": "Progress toward {title}: {raised} of {target} raised"
+  }
+}

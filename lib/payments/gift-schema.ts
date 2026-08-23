@@ -27,6 +27,14 @@ export interface GiftInput {
   message?: string;
   isAnonymous: boolean;
   /**
+   * Whether the supporter covers the fees on top (ADR-027). True means the
+   * recipient receives the whole gift; false means the recipient absorbs the
+   * platform fee and card processing. Absent is treated as TRUE — the
+   * recipient-favouring reading, so a malformed or truncated payload can never
+   * quietly reduce someone's payout.
+   */
+  coverCosts: boolean;
+  /**
    * Optional goal this Tee supports. Must be an ACTIVE goal of the recipient
    * in the same currency — verified server-side at checkout, never trusted.
    */
@@ -47,6 +55,7 @@ export type GiftFieldName =
   | "senderEmail"
   | "message"
   | "isAnonymous"
+  | "coverCosts"
   | "goalId"
   | "wishlistItemId";
 
@@ -147,6 +156,8 @@ export function validateGiftInput(payload: unknown): GiftValidationResult {
       senderEmail,
       message,
       isAnonymous: input.isAnonymous === true,
+      // Only an explicit `false` declines. See the field comment.
+      coverCosts: input.coverCosts !== false,
       goalId,
       wishlistItemId,
     },
